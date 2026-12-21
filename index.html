@@ -115,6 +115,38 @@ select{background:#0c0f10;border:1px solid #2b3337;padding:4px 6px;border-radius
 .gc .tg{display:flex;gap:4px;margin-top:5px}.gc .tg .btn{flex:1;padding:3px;font-size:10px}
 .gc canvas{cursor:pointer}
 .muted{color:var(--dim)}
+#monitor,#panel,header#top{-webkit-user-select:none;user-select:none}
+.cam em{font-style:normal}
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bFs{color:var(--acc);border-color:#2f5a4c}
+#rotHint{display:none}
+/* Phones in landscape: compact desk */
+@media (max-height:560px){
+  #app{grid-template-rows:34px 1fr}
+  header#top{gap:6px;padding:0 6px;overflow-x:auto}
+  .brand{font-size:11px;letter-spacing:1px}.brand .dot,.lbl,#corrBar,#hint{display:none}
+  .tclock b{font-size:14px}.btn.sm{padding:3px 6px;font-size:10px}
+  main{grid-template-columns:minmax(0,1fr) 210px;gap:6px;padding:6px}
+  #panel{overflow-y:auto;gap:5px}.box{padding:5px}.hd{margin-bottom:3px}
+  .cam{padding:6px 2px;font-size:10px;justify-content:center}#camBtns{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.cam small,.cam em,.intf,.term,.keys{display:none}
+  #graceOv{padding:4px 8px;gap:8px;font-size:10px}#graceOv .muted{display:none}#graceOv b{font-size:12px}
+  .cat{padding:6px 2px;font-size:10px}#catBtns{gap:3px;margin-bottom:4px}.send{padding:7px;font-size:12px}
+  .term{min-height:40px;flex:0 0 52px}.mini b{font-size:12px}
+  .card{padding:10px 12px;max-height:96vh}.logo{font-size:28px;letter-spacing:6px}.lede{font-size:12px;margin:4px 0}.diffs{margin:8px 0;gap:6px}.diff{padding:7px}.diff span{font-size:10px}
+  .sgrid{grid-template-columns:repeat(5,1fr);gap:4px}.sgrid b{font-size:15px}.diffcards{grid-template-columns:1fr}
+}
+/* Phones in portrait: stack monitor over panel, suggest rotating */
+@media (orientation:portrait) and (max-width:820px){
+  html,body{overflow:auto}
+  #app{height:auto;min-height:100vh;grid-template-rows:auto auto}
+  header#top{flex-wrap:wrap;padding:6px;gap:6px;white-space:normal}.spacer,#hint{display:none}
+  main{grid-template-columns:1fr;padding:6px}
+  #monWrap{flex:none}
+  #graceOv{padding:4px 8px;gap:8px;font-size:10px}#graceOv .muted{display:none}#graceOv b{font-size:12px}
+  #rotHint{display:block;text-align:center;color:var(--amb);font-size:11px;margin-top:4px}
+  .diffs,.sgrid{grid-template-columns:1fr}.diffcards{grid-template-columns:1fr}.logo{font-size:30px;letter-spacing:6px}
+}
+
 </style>
 </head>
 <body>
@@ -125,6 +157,7 @@ select{background:#0c0f10;border:1px solid #2b3337;padding:4px 6px;border-radius
     <div id="tDiff" class="pill">SATPAM</div>
     <div class="corr"><span class="lbl">SIGNAL CORRUPTION</span><div id="corrBar"></div><b id="corrPct">0%</b></div>
     <div class="spacer"></div>
+    <button class="btn sm" id="bFs">⛶ FULLSCREEN</button>
     <button class="btn sm" id="bVision" title="T">VISI: COLOR</button>
     <button class="btn sm" id="bFlicker">FLICKER: FULL</button>
     <button class="btn sm on" id="bSfx">SFX</button>
@@ -144,6 +177,7 @@ select{background:#0c0f10;border:1px solid #2b3337;padding:4px 6px;border-radius
         </div>
       </div>
       <div id="hint"><b>1</b>–<b>5</b> kamera · <b>Q</b>/<b>E</b> ganti · <b>T</b> mode visi · <b>Enter</b> kirim laporan · <b>Spasi</b> mulai shift · <b>M</b> bisukan</div>
+      <div id="rotHint">Putar HP ke landscape dan tekan ⛶ FULLSCREEN untuk tampilan terbaik. Geser layar CCTV ke kiri/kanan untuk ganti kamera.</div>
     </section>
     <aside id="panel">
       <section class="box">
@@ -167,7 +201,7 @@ select{background:#0c0f10;border:1px solid #2b3337;padding:4px 6px;border-radius
   <div class="sub">POS SATPAM · WISMA SEROJA · 03:00 WIB</div>
   <p class="lede">Kamu satpam shift malam di gedung kantor yang sudah kosong. Lima kamera CCTV, satu meja jaga, dan tiga jam sampai pagi. Hafalkan kondisi normal setiap ruangan. Kalau ada yang berubah, laporkan kamera dan jenis kejanggalannya sebelum sinyal rusak total.</p>
   <div class="diffs" id="diffBtns"></div>
-  <div class="row"><button id="bStart" class="btn big">[ MULAI JAGA ]</button><button id="bArch2" class="btn">[ ARSIP ]</button></div>
+  <div class="row"><button id="bStart" class="btn big">[ MULAI JAGA ]</button><button id="bFs2" class="btn">⛶ FULLSCREEN</button><button id="bArch2" class="btn">[ ARSIP ]</button></div>
   <div class="stats" id="menuStats"></div>
   <div class="keys">1–5 kamera · Q/E atau ←/→ ganti kamera · T mode visi · Enter kirim laporan · Spasi lewati fase observasi · M bisukan audio</div>
 </div></div>
@@ -1170,7 +1204,7 @@ function hideToast() { $('toast').style.display = 'none'; S.toastT = 0; }
 function buildUI() {
   ROOMS.forEach((r, i) => {
     const b = document.createElement('button'); b.className = 'btn cam'; b.innerHTML = `<span></span><small></small>`;
-    b.children[0].textContent = `${r.code} · ${r.short}`; b.children[1].textContent = `[${i + 1}]`;
+    b.children[0].textContent = r.code; b.children[0].insertAdjacentHTML('beforeend', '<em></em>'); b.children[0].lastChild.textContent = ` · ${r.short}`; b.children[1].textContent = `[${i + 1}]`;
     b.addEventListener('click', () => { switchCam(i); b.blur(); }); $('camBtns').appendChild(b);
     const o = document.createElement('option'); o.value = i; o.textContent = `${r.code} — ${r.short}`; $('repCam').appendChild(o);
   });
@@ -1197,7 +1231,28 @@ function buildUI() {
   ['bArch', 'bArch2', 'bArch3'].forEach(id => $(id).addEventListener('click', e => { openArchive(); e.currentTarget.blur(); }));
   $('bArchClose').addEventListener('click', closeArchive);
   window.addEventListener('resize', fit);
+  ['bFs', 'bFs2'].forEach(id => $(id).addEventListener('click', e => { toggleFs(); e.currentTarget.blur(); }));
+  document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
+  // swipe on the monitor to switch cameras (touch screens)
+  let sx = null, sy = 0;
+  $('monitor').addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  $('monitor').addEventListener('pointerup', e => {
+    if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && !modalOpen()) switchCam(S.cam + (dx < 0 ? 1 : -1));
+  });
 }
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function toggleFs() {
+  const d = document.documentElement;
+  if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const req = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (!req) { logLine('Browser ini tidak mendukung fullscreen. Coba Chrome.', 'w'); return; }
+  Promise.resolve(req.call(d, { navigationUI: 'hide' }))
+    .then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null)
+    .catch(() => {}) // orientation lock is optional; fullscreen refusal (e.g. inside an iframe) just leaves the page as is
+    .finally(() => setTimeout(fit, 250));
+}
+function fsLabel() { const t = fsEl() ? '⛶ KELUAR FULLSCREEN' : '⛶ FULLSCREEN'; $('bFs').textContent = t; $('bFs2').textContent = t; setTimeout(fit, 100); }
 function toMenu() {
   auStopBeds(true); S.phase = 'menu'; S.active = []; S.checking = null; S.corr = 0; S.morning = 0;
   show('endModal', false); show('menu', true); refreshUI();
@@ -1241,8 +1296,9 @@ function liveUI() { // cheap per-frame DOM updates
   else so.style.display = 'none';
 }
 function fit() {
-  const wr = $('monWrap').getBoundingClientRect(), pad = 24;
-  const s = Math.max(1, Math.min((wr.width - pad) / W, (wr.height - pad) / H));
+  const wr = $('monWrap').getBoundingClientRect(), pad = innerHeight < 560 ? 8 : 24;
+  const portrait = matchMedia('(orientation:portrait) and (max-width:820px)').matches;
+  const s = Math.max(0.5, portrait ? (wr.width - pad) / W : Math.min((wr.width - pad) / W, (wr.height - pad) / H));
   $('monitor').style.width = Math.floor(W * s) + 'px'; $('monitor').style.height = Math.floor(H * s) + 'px';
 }
 window.addEventListener('keydown', e => {
