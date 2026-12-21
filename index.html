@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Malam</title>
+<meta name="claude:search" content="A pixel-art CCTV observation horror game set in an empty Indonesian office building at 3 AM. You watch five security camera feeds, memorize each room, and report anomalies such as moved objects, missing items, flickering lights or silent figures before the signal corrupts. Dark security-desk console with low-resolution surveillance footage, night vision and amber monitor modes. Similar to anomaly-spotting observation games.">
+<style>
+:root{--bg:#07090a;--panel:#101416;--line:#232a2d;--txt:#c8d2cb;--dim:#6b7873;--acc:#7fe0c0;--amb:#ffb347;--red:#ff5a4a;--ok:#62e38f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;overflow:hidden}
+button,select{font:inherit;color:inherit}
+#app{height:100vh;display:grid;grid-template-rows:46px 1fr}
+header#top{display:flex;align-items:center;gap:12px;padding:0 12px;background:linear-gradient(#15191b,#0d1011);border-bottom:1px solid var(--line);white-space:nowrap}
+.brand{font-weight:700;letter-spacing:3px;font-size:14px;color:#e6ece6;display:flex;align-items:center;gap:8px}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.lbl{color:var(--dim);font-size:10px;letter-spacing:1px;margin-right:6px}
+.tclock b{font-size:18px;color:#eaf2ea;letter-spacing:2px}
+.pill{border:1px solid #3a3020;color:var(--amb);padding:2px 8px;border-radius:10px;font-size:11px;letter-spacing:1px;background:#1a140b}
+.corr{display:flex;align-items:center;gap:6px}
+#corrBar{display:flex;gap:2px}
+#corrBar i{width:7px;height:14px;background:#1b2022;border:1px solid #262d30;display:block}
+#corrBar i.on{background:#5fd08a;border-color:#5fd08a}
+#corrBar i.on.w{background:var(--amb);border-color:var(--amb)}
+#corrBar i.on.d{background:var(--red);border-color:var(--red);box-shadow:0 0 4px var(--red)}
+#corrPct{min-width:36px;color:#eaf2ea}
+.spacer{flex:1}
+.btn{background:#171c1f;border:1px solid #2b3337;color:var(--txt);padding:6px 9px;border-radius:4px;cursor:pointer;box-shadow:inset 0 -2px 0 #0a0c0d;letter-spacing:.5px}
+.btn:hover{border-color:#41505a;background:#1c2226}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.sm{padding:4px 8px;font-size:11px}
+.btn.on{color:var(--acc);border-color:#2f5a4c}
+.btn.off{color:#5d6863;text-decoration:line-through}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:1fr 300px;gap:10px;padding:10px;min-height:0}
+#stage{display:flex;flex-direction:column;min-height:0;min-width:0;gap:6px}
+#monWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#monitor{position:relative;background:#000;border-radius:10px/8px;overflow:hidden;box-shadow:0 0 0 2px #1c2124,0 0 0 9px #0c0f10,0 0 0 10px #283034,0 14px 40px rgba(0,0,0,.85)}
+#cv{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
+.ov{position:absolute;inset:0;pointer-events:none}
+.scan{background:linear-gradient(rgba(0,0,0,.24) 38%,transparent 38%) 0 0/100% calc(100% / 180)}
+.vig{background:radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(0,0,0,.62) 100%)}
+.sheen{background:linear-gradient(118deg,rgba(255,255,255,.06),transparent 28%,transparent 72%,rgba(255,255,255,.035));box-shadow:inset 0 0 70px rgba(0,0,0,.55),inset 0 0 6px rgba(160,255,220,.08)}
+.brk::before,.brk::after{content:"";position:absolute;width:22px;height:22px;border:2px solid rgba(220,235,225,.35)}
+.brk.a::before{left:8px;top:8px;border-right:0;border-bottom:0}.brk.a::after{right:8px;top:8px;border-left:0;border-bottom:0}
+.brk.b::before{left:8px;bottom:8px;border-right:0;border-top:0}.brk.b::after{right:8px;bottom:8px;border-left:0;border-top:0}
+#graceOv{position:absolute;left:50%;top:9%;transform:translateX(-50%);background:rgba(4,8,8,.82);border:1px solid #2f5a4c;padding:8px 14px;border-radius:4px;display:none;align-items:center;gap:14px;color:#cfe;pointer-events:auto}
+#graceOv b{color:var(--acc);font-size:16px}
+#scanOv{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(4,8,8,.85);border:1px solid #2a4a50;padding:7px 14px;border-radius:4px;display:none;min-width:260px;text-align:center;color:#bff}
+#scanOv .bar{height:5px;background:#132226;margin-top:6px}
+#scanOv .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3cc,#ffb347)}
+#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);padding:10px 20px;font-size:20px;letter-spacing:3px;font-weight:700;border:2px solid;display:none;background:rgba(0,0,0,.7);text-shadow:0 0 8px currentColor}
+#toast.ok{color:var(--ok);border-color:var(--ok)}#toast.bad{color:var(--red);border-color:var(--red)}
+#hint{color:var(--dim);font-size:11px;text-align:center;letter-spacing:.5px}
+#hint b{color:#9fb0a8;font-weight:400;border:1px solid #2a3236;padding:0 4px;border-radius:3px}
+#panel{display:flex;flex-direction:column;gap:8px;min-height:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px}
+.hd{display:flex;align-items:center;justify-content:space-between;color:#9fb0a8;font-size:11px;letter-spacing:2px;margin-bottom:6px}
+.intf{display:flex;align-items:center;gap:6px;color:#7a6a50;font-size:9px;letter-spacing:1px}
+#led{width:8px;height:8px;border-radius:50%;background:var(--amb);display:block;box-shadow:0 0 6px var(--amb);opacity:.2}
+.gauge{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:9px;letter-spacing:1px}
+.gface{display:block;width:32px;height:16px;border:1px solid #2b3337;border-bottom:none;border-radius:32px 32px 0 0;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 100%,#1a2124,#0d1011)}
+#needle{position:absolute;left:50%;bottom:0;width:1px;height:14px;background:var(--amb);transform-origin:50% 100%;transform:rotate(-50deg)}
+#camBtns{display:flex;flex-direction:column;gap:4px}
+.cam{display:flex;justify-content:space-between;text-align:left;padding:5px 8px}
+.cam small{color:var(--dim)}
+.cam.act{border-color:#3e7a66;color:#dffff2;background:#12201c;box-shadow:inset 3px 0 0 var(--acc)}
+.fl{display:flex;align-items:center;justify-content:space-between;color:var(--dim);font-size:10px;letter-spacing:1px;margin-bottom:6px}
+select{background:#0c0f10;border:1px solid #2b3337;padding:4px 6px;border-radius:4px;width:170px}
+#catBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}
+.cat{padding:8px 4px;font-size:11px;letter-spacing:.5px}
+.cat.sel{border-color:var(--amb);color:var(--amb);background:#21180c;box-shadow:inset 0 0 0 1px #5a3f18}
+.send{width:100%;padding:9px;font-size:13px;letter-spacing:2px;color:var(--amb);border-color:#5a3f18;background:#1b140b}
+.send:not(:disabled):hover{background:#2a1d0e}
+.term{flex:1;min-height:60px;overflow:hidden;background:#060908}
+#log{font-size:11px;color:#79c79a;display:flex;flex-direction:column;gap:2px}
+#log .w{color:var(--amb)}#log .e{color:var(--red)}#log .d{color:#4d6b5a}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}
+.mini span{display:block;color:var(--dim);font-size:9px;letter-spacing:1px}.mini b{font-size:15px;color:#eaf2ea}
+.modal{position:fixed;inset:0;background:rgba(2,4,4,.84);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.card{width:min(1100px,94vw);max-height:92vh;overflow:auto;background:#0e1214;border:1px solid #2a3236;border-radius:8px;padding:18px 22px;box-shadow:0 20px 60px #000}
+.logo{font-size:44px;letter-spacing:12px;font-weight:700;color:#e9efe9;text-shadow:0 0 18px rgba(127,224,192,.25)}
+.sub{color:var(--dim);letter-spacing:1px;margin:4px 0 12px}
+.lede{max-width:760px;color:#b8c4bd;font-size:13px;line-height:1.6}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.diff{text-align:left;padding:12px}
+.diff b{display:block;font-size:15px;letter-spacing:2px;margin-bottom:4px}
+.diff span{color:var(--dim);font-size:11px}
+.diff.sel{border-color:var(--amb);background:#1d160c}.diff.sel b{color:var(--amb)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.big{font-size:16px;padding:12px 26px;letter-spacing:3px;color:var(--acc);border-color:#2f5a4c}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;color:var(--dim);font-size:11px}
+.stats b{color:#e6ece6;font-size:13px;margin-left:4px}
+.keys{margin-top:12px;color:#55625c;font-size:11px}
+.endT{font-size:30px;letter-spacing:6px;font-weight:700}
+.endT.win{color:#ffd9a0;text-shadow:0 0 16px rgba(255,190,110,.4)}.endT.lose{color:#f2f2f2;text-shadow:0 0 12px rgba(255,255,255,.4)}
+.sgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+.sgrid div{background:#0a0d0e;border:1px solid #232a2d;border-radius:4px;padding:8px;text-align:center}
+.sgrid span{display:block;color:var(--dim);font-size:10px;letter-spacing:1px}.sgrid b{font-size:20px;color:#eaf2ea}
+.h2{color:#9fb0a8;letter-spacing:2px;margin:14px 0 8px;font-size:12px}
+.diffcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:10px}
+.dc{background:#0a0d0e;border:1px solid #2a2320;border-radius:5px;padding:8px}
+.dc .t{color:#ffcf99;font-size:11px;margin-bottom:6px}
+.dc .pair{display:flex;gap:6px}
+.dc figure{margin:0;flex:1}.dc figcaption{font-size:9px;color:var(--dim);letter-spacing:2px;margin-top:2px}
+.dc canvas,.gc canvas{width:100%;display:block;border:1px solid #1d2326;background:#000}
+.gtabs{display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.gc{background:#0a0d0e;border:1px solid #232a2d;border-radius:5px;padding:6px}
+.gc .n{font-size:11px;color:#d6e0da;margin:5px 0 4px;min-height:28px}
+.gc .m{font-size:9px;color:var(--dim);letter-spacing:1px}
+.gc.lock .n{color:#4b5752}
+.gc .tg{display:flex;gap:4px;margin-top:5px}.gc .tg .btn{flex:1;padding:3px;font-size:10px}
+.gc canvas{cursor:pointer}
+.muted{color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="dot"></span>SHIFT MALAM</div>
+    <div class="tclock"><span class="lbl">WAKTU</span><b id="tClock">03:00</b></div>
+    <div id="tDiff" class="pill">SATPAM</div>
+    <div class="corr"><span class="lbl">SIGNAL CORRUPTION</span><div id="corrBar"></div><b id="corrPct">0%</b></div>
+    <div class="spacer"></div>
+    <button class="btn sm" id="bVision" title="T">VISI: COLOR</button>
+    <button class="btn sm" id="bFlicker">FLICKER: FULL</button>
+    <button class="btn sm on" id="bSfx">SFX</button>
+    <button class="btn sm on" id="bAmb">AMB</button>
+    <button class="btn sm" id="bArch">[ARSIP]</button>
+  </header>
+  <main>
+    <section id="stage">
+      <div id="monWrap">
+        <div id="monitor">
+          <canvas id="cv" width="320" height="180"></canvas>
+          <div class="ov scan"></div><div class="ov vig"></div><div class="ov sheen"></div>
+          <div class="ov brk a"></div><div class="ov brk b"></div>
+          <div id="graceOv"><span>FASE OBSERVASI <b id="graceT">00:25</b></span><span class="muted">Hafalkan kondisi normal setiap kamera.</span><button class="btn sm on" id="bSkip">[ MULAI SHIFT ]</button></div>
+          <div id="scanOv"><div id="scanTxt">MEMERIKSA FEED...</div><div class="bar"><i id="scanBar"></i></div></div>
+          <div id="toast"></div>
+        </div>
+      </div>
+      <div id="hint"><b>1</b>–<b>5</b> kamera · <b>Q</b>/<b>E</b> ganti · <b>T</b> mode visi · <b>Enter</b> kirim laporan · <b>Spasi</b> mulai shift · <b>M</b> bisukan</div>
+    </section>
+    <aside id="panel">
+      <section class="box">
+        <div class="hd">KAMERA <span class="intf"><i id="led"></i>INTERFERENSI <span class="gauge"><span class="gface"><span id="needle"></span></span></span></span></div>
+        <div id="camBtns"></div>
+      </section>
+      <section class="box">
+        <div class="hd">LAPOR ANOMALI</div>
+        <label class="fl">KAMERA <select id="repCam"></select></label>
+        <div id="catBtns"></div>
+        <button id="bSend" class="btn send">[ KIRIM LAPORAN ]</button>
+      </section>
+      <section class="box term"><div id="log"></div></section>
+      <section class="box mini"><div><span>SKOR</span><b id="sScore">0</b></div><div><span>KOMBO</span><b id="sCombo">x0</b></div><div><span>DIPERBAIKI</span><b id="sFixed">0</b></div></section>
+    </aside>
+  </main>
+</div>
+
+<div id="menu" class="modal show"><div class="card">
+  <div class="logo">SHIFT MALAM</div>
+  <div class="sub">POS SATPAM · WISMA SEROJA · 03:00 WIB</div>
+  <p class="lede">Kamu satpam shift malam di gedung kantor yang sudah kosong. Lima kamera CCTV, satu meja jaga, dan tiga jam sampai pagi. Hafalkan kondisi normal setiap ruangan. Kalau ada yang berubah, laporkan kamera dan jenis kejanggalannya sebelum sinyal rusak total.</p>
+  <div class="diffs" id="diffBtns"></div>
+  <div class="row"><button id="bStart" class="btn big">[ MULAI JAGA ]</button><button id="bArch2" class="btn">[ ARSIP ]</button></div>
+  <div class="stats" id="menuStats"></div>
+  <div class="keys">1–5 kamera · Q/E atau ←/→ ganti kamera · T mode visi · Enter kirim laporan · Spasi lewati fase observasi · M bisukan audio</div>
+</div></div>
+
+<div id="endModal" class="modal"><div class="card">
+  <div id="endTitle" class="endT"></div>
+  <div id="endSub" class="muted"></div>
+  <div class="sgrid" id="endStats"></div>
+  <div class="h2" id="missH">ANOMALI TERLEWAT</div>
+  <div class="diffcards" id="missCards"></div>
+  <div class="row" style="margin-top:14px"><button class="btn big" id="bAgain">[ JAGA LAGI ]</button><button class="btn" id="bMenu">[ MENU ]</button><button class="btn" id="bArch3">[ ARSIP ]</button></div>
+</div></div>
+
+<div id="archModal" class="modal"><div class="card">
+  <div class="row" style="justify-content:space-between"><div class="endT" style="font-size:22px;color:#dfe8e2">ARSIP ANOMALI</div><button class="btn" id="bArchClose">[ TUTUP ]</button></div>
+  <div class="stats" id="archStats"></div>
+  <div class="gtabs" id="gTabs"></div>
+  <div class="ggrid" id="gGrid"></div>
+</div></div>
+
+<script>
+'use strict';
+// =====================================================================
+// 1. Constants, Rooms & Anomaly Definitions (48 entries)
+// =====================================================================
+const W = 320, H = 180, TAU = Math.PI * 2, GRACE = 25;
+const CATS = [
+  { id: 'MOVED',   label: 'PERGESERAN' },
+  { id: 'MISSING', label: 'HILANG' },
+  { id: 'EXTRA',   label: 'OBJEK ASING' },
+  { id: 'LIGHT',   label: 'LAMPU/PINTU' },
+  { id: 'TEXT',    label: 'TEKS/GAMBAR' },
+  { id: 'SHADOW',  label: 'SOSOK/BAYANGAN' }
+];
+const CAT_LABEL = Object.fromEntries(CATS.map(c => [c.id, c.label]));
+const ROOMS = [
+  { code: 'CAM 01', name: 'LOBBY RESEPSIONIS',        short: 'Lobby' },
+  { code: 'CAM 02', name: 'KORIDOR LANTAI 3',         short: 'Koridor Lt.3' },
+  { code: 'CAM 03', name: 'RUANG ARSIP & KANTOR',     short: 'Arsip' },
+  { code: 'CAM 04', name: 'PANTRI & LORONG BELAKANG', short: 'Pantri' },
+  { code: 'CAM 05', name: 'PARKIR & TANGGA DARURAT',  short: 'Parkir' }
+];
+// Category tiers unlocked by shift hour (03:00 / 04:00 / 05:00).
+const TIER_CATS = [
+  ['MOVED', 'MISSING'],
+  ['MOVED', 'MISSING', 'EXTRA', 'LIGHT', 'TEXT'],
+  ['MOVED', 'MISSING', 'EXTRA', 'LIGHT', 'TEXT', 'SHADOW']
+];
+const A = (id, cam, slot, cat, name) => ({ id, cam, slot, cat, name });
+const ANOMALIES = [
+  // CAM 01 — LOBBY
+  A('l_bench',     0, 'cam1_bench',   'MOVED',   'Bangku tunggu bergeser mendekati kamera'),
+  A('l_plant',     0, 'cam1_plant',   'MOVED',   'Pot tanaman pindah ke atas meja resepsionis'),
+  A('l_clockgone', 0, 'cam1_clock',   'MISSING', 'Jam dinding lobi hilang, tinggal paku'),
+  A('l_plaque',    0, 'cam1_plaque',  'MISSING', 'Plakat penghargaan hilang dari dinding'),
+  A('l_monitor',   0, 'cam1_monitor', 'MISSING', 'Monitor meja resepsionis hilang'),
+  A('l_box',       0, 'cam1_floor',   'EXTRA',   'Kardus tersegel muncul di lantai lobi'),
+  A('l_fog',       0, 'cam1_outside', 'LIGHT',   'Kaca depan dipenuhi kabut bercahaya datar'),
+  A('l_clock33',   0, 'cam1_clock',   'TEXT',    'Muka jam memerah, jarum berputar mundur'),
+  A('l_hand',      0, 'cam1_glass',   'SHADOW',  'Bekas telapak tangan di kaca pintu'),
+  A('l_figure',    0, 'cam1_outside', 'SHADOW',  'Sosok berdiri di bawah lampu jalan'),
+  // CAM 02 — KORIDOR
+  A('c_sign',      1, 'cam2_sign',    'MOVED',   'Papan AWAS LICIN bergeser ke depan lift'),
+  A('c_ext',       1, 'cam2_ext',     'MISSING', 'Tabung APAR hilang dari dinding'),
+  A('c_puddle',    1, 'cam2_floor',   'EXTRA',   'Genangan gelap merembes dari bawah pintu 301'),
+  A('c_elev',      1, 'cam2_elev',    'LIGHT',   'Pintu lift terbuka sedikit'),
+  A('c_door',      1, 'cam2_door302', 'LIGHT',   'Pintu 302 sedikit terbuka'),
+  A('c_flicker',   1, 'cam2_light',   'LIGHT',   'Lampu neon terdekat berkedip-kedip'),
+  A('c_poster',    1, 'cam2_poster',  'TEXT',    'Poster pengumuman berubah: JANGAN KELUAR'),
+  A('c_plate',     1, 'cam2_plate',   'TEXT',    'Papan nomor 301 terbalik'),
+  A('c_figure',    1, 'cam2_far',     'SHADOW',  'Sosok tinggi kurus di ujung koridor'),
+  // CAM 03 — ARSIP
+  A('a_chair',     2, 'cam3_chair1',  'MOVED',   'Kursi putar bergeser mendekati kamera'),
+  A('a_drawer',    2, 'cam3_cabinet', 'MOVED',   'Laci lemari arsip terbuka setengah'),
+  A('a_bin',       2, 'cam3_bin',     'MOVED',   'Tempat sampah terguling'),
+  A('a_galon',     2, 'cam3_galon',   'MISSING', 'Galon air hilang dari dispenser'),
+  A('a_rec',       2, 'cam3_desk2',   'EXTRA',   'Tape recorder tua di atas meja kedua'),
+  A('a_light',     2, 'cam3_light',   'LIGHT',   'Lampu ruangan mati total'),
+  A('a_crt',       2, 'cam3_crt1',    'TEXT',    'Monitor CRT menyala: 03:33'),
+  A('a_eye',       2, 'cam3_board',   'TEXT',    'Papan tulis berubah jadi gambar mata'),
+  A('a_slump',     2, 'cam3_chair2',  'SHADOW',  'Sosok duduk membungkuk di kursi kedua'),
+  A('a_eyes',      2, 'cam3_gap',     'SHADOW',  'Sepasang mata di celah lemari arsip'),
+  // CAM 04 — PANTRI
+  A('p_mug',       3, 'cam4_mug',     'MOVED',   'Mug kopi pindah ke atas kulkas'),
+  A('p_kettle',    3, 'cam4_kettle',  'MISSING', 'Ketel listrik hilang dari meja'),
+  A('p_cups',      3, 'cam4_shelf',   'MISSING', 'Tumpukan gelas di rak hilang'),
+  A('p_chair',     3, 'cam4_chair',   'MISSING', 'Kursi plastik hilang'),
+  A('p_chair2',    3, 'cam4_corner',  'EXTRA',   'Kursi kayu menghadap dinding kosong'),
+  A('p_vend',      3, 'cam4_vend',    'LIGHT',   'Mesin minuman menyala merah kusam'),
+  A('p_door',      3, 'cam4_exit',    'LIGHT',   'Pintu keluar belakang terbuka'),
+  A('p_exit',      3, 'cam4_sign',    'TEXT',    'Papan KELUAR terbaca RAULEK'),
+  A('p_clock',     3, 'cam4_clock',   'TEXT',    'Muka jam dinding menghitam kosong'),
+  A('p_shadow',    3, 'cam4_wall',    'SHADOW',  'Bayangan orang di dinding kiri'),
+  // CAM 05 — PARKIR
+  A('k_scooter',   4, 'cam5_scooter', 'MOVED',   'Skuter berbalik arah dan bergeser'),
+  A('k_boxes',     4, 'cam5_boxes',   'MISSING', 'Tumpukan kardus hilang'),
+  A('k_cone',      4, 'cam5_cone',    'EXTRA',   'Kerucut lalu lintas di tengah parkiran'),
+  A('k_steps',     4, 'cam5_floor',   'EXTRA',   'Jejak kaki berlumpur menuju tangga'),
+  A('k_locker',    4, 'cam5_locker',  'LIGHT',   'Pintu loker terbuka menggantung'),
+  A('k_lamp',      4, 'cam5_stair',   'LIGHT',   'Lampu tangga darurat mati'),
+  A('k_arrow',     4, 'cam5_arrow',   'TEXT',    'Panah lantai berbalik arah dan memerah'),
+  A('k_pillar',    4, 'cam5_pillar',  'SHADOW',  'Bayangan kedua di pilar tanpa orang'),
+  A('k_stair',     4, 'cam5_stair',   'SHADOW',  'Sosok berdiri di kaki tangga darurat')
+];
+const DEF = Object.fromEntries(ANOMALIES.map(d => [d.id, d]));
+
+// =====================================================================
+// 2. State, Difficulty Settings & Persistence (localStorage)
+// =====================================================================
+const DIFF = [
+  { name: 'MAGANG',      dur: 180, iv: [34, 30, 26], overlap: 0,    corr: 0.22, falsePen: 2, cooldown: 0, relief: 7, boost: 0, grainX: 0,
+    desc: '± 3 menit · anomali jarang · maks. 1 per ruangan · toleransi longgar · tanpa jeda hukuman' },
+  { name: 'SATPAM',      dur: 300, iv: [26, 20, 15], overlap: 0,    corr: 0.33, falsePen: 5, cooldown: 3, relief: 6, boost: 0, grainX: 0,
+    desc: '± 5 menit · tempo klasik · eskalasi tiap jam: geser/hilang → pintu/teks → sosok' },
+  { name: 'SHIFT 03:33', dur: 360, iv: [19, 14, 11], overlap: 0.22, corr: 0.42, falsePen: 8, cooldown: 4, relief: 5, boost: 1, grainX: 4,
+    desc: '± 6 menit · cepat · kadang 2 anomali sekamar · hukuman laporan palsu tajam · interferensi berat' }
+];
+const S = {
+  phase: 'menu', diff: 1, cam: 0, rt: 0, frame: 0,
+  grace: GRACE, shiftT: 0, active: [], recent: {}, seenShift: new Set(),
+  corr: 0, score: 0, combo: 0, best: 0, fixed: 0, falseR: 0, fastest: null,
+  cooldown: 0, nextSpawn: 0, checking: null, selCam: 0, selCat: null,
+  vision: 0, safe: false, hiccup: 0, wipe: 0, flash: 0, morning: 0, endT: 0, endShown: false,
+  toastT: 0, foleyT: 30, hbT: 0, hissT: 0, paused: false, attractT: 0, won: false
+};
+const STORE_KEY = 'shiftMalam.v1';
+const SAVE = (() => {
+  const base = { found: [], shifts: 0, cleared: 0, highest: -1, totalFixed: 0, fast: null };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) { return base; }
+})();
+function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked: keep in memory */ } }
+
+// =====================================================================
+// 3. Layered Pixel-Art Room Renderer (5 Rooms + Prop Mutators)
+// =====================================================================
+let C = null;             // current drawing context
+let EM = [];              // emissive draws queued after darkness overlay
+const E = f => EM.push(f);
+function R(x, y, w, h, c) { C.fillStyle = c; C.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function P(x, y, c) { C.fillStyle = c; C.fillRect(Math.round(x), Math.round(y), 1, 1); }
+function dith(x, y, w, h, c, ph = 0) {
+  C.fillStyle = c; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  for (let j = 0; j < h; j++) for (let i = (j + ph + x + y) & 1; i < w; i += 2) C.fillRect(x + i, y + j, 1, 1);
+}
+function trapH(y0, y1, xl0, xr0, xl1, xr1, c) {
+  C.fillStyle = c; y0 = Math.round(y0); y1 = Math.round(y1); const n = y1 - y0;
+  for (let y = y0; y < y1; y++) { const t = n ? (y - y0) / n : 0; const a = Math.round(xl0 + (xl1 - xl0) * t), b = Math.round(xr0 + (xr1 - xr0) * t); if (b > a) C.fillRect(a, y, b - a, 1); }
+}
+function trapV(x0, x1, yt0, yb0, yt1, yb1, c) {
+  C.fillStyle = c; x0 = Math.round(x0); x1 = Math.round(x1); const n = x1 - x0;
+  for (let x = x0; x < x1; x++) { const t = n ? (x - x0) / n : 0; const a = Math.round(yt0 + (yt1 - yt0) * t), b = Math.round(yb0 + (yb1 - yb0) * t); if (b > a) C.fillRect(x, a, 1, b - a); }
+}
+function ell(cx, cy, rx, ry, c) {
+  C.fillStyle = c; cx = Math.round(cx); cy = Math.round(cy);
+  if (ry <= 0) { C.fillRect(cx - rx, cy, rx * 2 + 1, 1); return; }
+  for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); C.fillRect(cx - w, cy + y, w * 2 + 1, 1); }
+}
+function ln(x0, y0, x1, y1, c) {
+  C.fillStyle = c; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let e = dx + dy, n = 0;
+  for (;;) { C.fillRect(x0, y0, 1, 1); if ((x0 === x1 && y0 === y1) || ++n > 1200) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+const hash = k => { const s = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+
+// 3x5 pixel font
+const FONT = {
+  A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',
+  G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',
+  M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',R:'110101110101101',
+  S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',
+  Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110',
+  '4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110',
+  ':':'000010000010000','-':'000000111000000','.':'000000000000010','!':'010010010000010','/':'001001010100100','&':'010101010101011','%':'101001010100101'
+};
+function txt(s, x, y, c, sc = 1) {
+  C.fillStyle = c; s = String(s); let cx = Math.round(x); y = Math.round(y);
+  for (const ch of s) { const g = FONT[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') C.fillRect(cx + (i % 3) * sc, y + ((i / 3) | 0) * sc, sc, sc); cx += 4 * sc; }
+}
+const tw = (s, sc = 1) => (String(s).length * 4 - 1) * sc;
+function txtRot(s, x, y, c) { // rotated 180°, occupying the same box
+  C.save(); C.setTransform(-1, 0, 0, -1, 2 * x + tw(s), 2 * y + 5); txt(s, x, y, c); C.restore();
+}
+
+// --- room box in one-point perspective ---
+function box(b, c) {
+  R(0, 0, W, b.vy, c.ceil); R(0, b.vy, W, H - b.vy, c.floor);
+  const sl = b.vx / (b.vx - b.x0), sr = (W - b.vx) / (b.x1 - b.vx);
+  trapV(0, b.x0, b.vy + (b.y0 - b.vy) * sl, b.vy + (b.y1 - b.vy) * sl, b.y0, b.y1, c.side);
+  trapV(b.x1, W, b.y0, b.y1, b.vy + (b.y0 - b.vy) * sr, b.vy + (b.y1 - b.vy) * sr, c.side2 || c.side);
+  R(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, c.wall);
+}
+function sideY(b, x, h) {
+  const s = x < b.vx ? (b.vx - x) / (b.vx - b.x0) : (x - b.vx) / (b.x1 - b.vx);
+  const yt = b.vy + (b.y0 - b.vy) * s, yb = b.vy + (b.y1 - b.vy) * s; return yb - (yb - yt) * h;
+}
+function sideQuad(b, xa, xb, h0, h1, c) { trapV(xa, xb, sideY(b, xa, h1), sideY(b, xa, h0), sideY(b, xb, h1), sideY(b, xb, h0), c); }
+function floorLines(b, c, n) {
+  for (let i = 0; i <= n; i++) { const xb = b.x0 + (b.x1 - b.x0) * i / n; ln(xb, b.y1, b.vx + (xb - b.vx) * (H + 10 - b.vy) / (b.y1 - b.vy), H + 10, c); }
+  for (const d of [1.16, 1.4, 1.75, 2.3, 3.2]) {
+    const y = Math.round(b.vy + (b.y1 - b.vy) * d); if (y >= H) break;
+    const xl = Math.max(0, b.vx - (b.vx - b.x0) * d), xr = Math.min(W, b.vx + (b.x1 - b.vx) * d); R(xl, y, xr - xl, 1, c);
+  }
+}
+function ceilLines(b, c, n) {
+  for (let i = 0; i <= n; i++) { const xb = b.x0 + (b.x1 - b.x0) * i / n; ln(xb, b.y0, b.vx + (xb - b.vx) * (b.vy + 6) / (b.vy - b.y0), -6, c); }
+  for (const d of [1.25, 1.6, 2.1]) {
+    const y = Math.round(b.vy - (b.vy - b.y0) * d); if (y < 0) break;
+    const xl = Math.max(0, b.vx - (b.vx - b.x0) * d), xr = Math.min(W, b.vx + (b.x1 - b.vx) * d); R(xl, y, xr - xl, 1, c);
+  }
+}
+function tube(x, y, w, br) {
+  R(x - 3, y - 2, w + 6, 6, '#2d2e2a'); R(x - 2, y - 1, w + 4, 4, '#3b3c37');
+  if (br > 0.6) { R(x, y, w, 2, '#f2f6ec'); dith(x - 6, y + 4, w + 12, 3, '#7a7a6c'); }
+  else if (br > 0.25) R(x, y, w, 2, '#a3a69c');
+  else R(x, y, w, 2, '#55574f');
+}
+function figure(cx, top, h, c) {
+  const hr = Math.max(2, Math.round(h * 0.075)); ell(cx, top + hr, hr, hr + 1, c);
+  const nt = top + hr * 2 + 1, sw = Math.max(3, Math.round(h * 0.17)), th = Math.round(h * 0.4);
+  R(cx - (sw >> 1), nt, sw, th, c);
+  R(cx - (sw >> 1) - 1, nt + 1, 1, Math.round(th * 0.95), c); R(cx - (sw >> 1) + sw, nt + 1, 1, Math.round(th * 0.95), c);
+  const lt = nt + th, lh = top + h - lt, lw = Math.max(1, sw >> 1);
+  R(cx - (sw >> 1), lt, lw, lh, c); R(cx - (sw >> 1) + sw - lw, lt, lw, lh, c);
+}
+const TMP = document.createElement('canvas'); TMP.width = 64; TMP.height = 128; const TC = TMP.getContext('2d');
+function figureAlpha(cx, top, h, c, a) { // translucent cast shadow, no double-darkening
+  const prev = C; C = TC; TC.clearRect(0, 0, 64, 128); figure(32, 2, h, c); C = prev;
+  C.globalAlpha = a; C.drawImage(TMP, Math.round(cx) - 32, Math.round(top) - 2); C.globalAlpha = 1;
+}
+function clock(cx, cy, r, mode, o) {
+  ell(cx, cy, r, r, '#232323');
+  ell(cx, cy, r - 1, r - 1, mode === 'red' ? '#c9857a' : mode === 'blank' ? '#141414' : '#dcd8c8');
+  if (mode === 'blank') return;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P(cx + Math.round(Math.sin(a) * (r - 2)), cy - Math.round(Math.cos(a) * (r - 2)), '#5a5a55'); }
+  let hA, mA;
+  if (mode === 'red') { const spin = o.still ? 0 : -o.t * 2.6; mA = 33 / 60 * TAU + spin; hA = (3 + 33 / 60) / 12 * TAU + spin / 12; }
+  else { const h = o.clockH; hA = (h % 12) / 12 * TAU; mA = (h % 1) * TAU; }
+  ln(cx, cy, cx + Math.round(Math.sin(hA) * (r - 4)), cy - Math.round(Math.cos(hA) * (r - 4)), '#151515');
+  ln(cx, cy, cx + Math.round(Math.sin(mA) * (r - 2)), cy - Math.round(Math.cos(mA) * (r - 2)), '#151515');
+  P(cx, cy, '#a02020');
+}
+function flick(o) { // brightness 0..1 for a failing tube
+  if (o.still) return 0.1;
+  if (o.safe) return 0.42 + 0.3 * Math.sin(o.t * 2.4);
+  const k = Math.floor(o.t * 9), r = hash(k), longOff = Math.sin(o.t * 0.7) > 0.55;
+  return longOff ? (r > 0.85 ? 1 : 0.08) : (r > 0.42 ? 1 : 0.12);
+}
+
+// ---------- CAM 01 — LOBBY RESEPSIONIS ----------
+function bench(x, y, s) {
+  const r = (a, b, w, h, c) => R(x + a * s, y + b * s, w * s, h * s, c);
+  dith(x - 2, y + 16 * s, 48 * s, 2, '#2e2d29');
+  r(3, 5, 3, 11, '#1a1b1d'); r(38, 5, 3, 11, '#1a1b1d'); r(20, 5, 3, 11, '#1a1b1d');
+  r(-1, 4, 46, 2, '#22262b');
+  r(0, -11, 44, 9, '#35404b'); r(0, -11, 44, 1, '#4f5c68');
+  r(0, 0, 44, 5, '#3d4855'); r(0, 0, 44, 1, '#5a6874');
+  r(14, -11, 1, 16, '#20262e'); r(29, -11, 1, 16, '#20262e');
+}
+function plant(cx, by) {
+  dith(cx - 8, by - 1, 16, 2, '#2c2b27');
+  R(cx - 5, by - 11, 10, 11, '#7a4a30'); R(cx - 6, by - 12, 12, 2, '#935c3b'); R(cx - 4, by - 9, 2, 8, '#8c5636');
+  const t = by - 12;
+  ln(cx, t, cx - 6, t - 12, '#2b4a2d'); ln(cx, t, cx + 6, t - 13, '#2b4a2d'); ln(cx, t, cx, t - 18, '#2b4a2d');
+  ell(cx, t - 8, 6, 7, '#2f5232'); ell(cx - 6, t - 6, 4, 4, '#3a6a3c'); ell(cx + 6, t - 6, 4, 4, '#335d36');
+  ell(cx - 8, t - 13, 3, 4, '#46784a'); ell(cx + 7, t - 14, 3, 4, '#3a6a3c'); ell(cx, t - 18, 3, 5, '#4e8452');
+  P(cx - 2, t - 10, '#5f9a62'); P(cx + 3, t - 15, '#5f9a62');
+}
+function hand(x, y, c) {
+  R(x, y + 5, 6, 6, c); R(x, y, 1, 5, c); R(x + 2, y - 1, 1, 6, c); R(x + 4, y, 1, 5, c); R(x + 6, y + 3, 1, 4, c);
+  dith(x, y + 11, 6, 9, c); R(x + 1, y + 11, 1, 6, c); R(x + 4, y + 11, 1, 8, c);
+}
+function roomLobby(has, o) {
+  const b = { x0: 64, y0: 34, x1: 256, y1: 118, vx: 160, vy: 76 };
+  box(b, { ceil: '#4c4b46', floor: '#4d4b45', side: '#706c60', side2: '#68645a', wall: '#8a8574' });
+  ceilLines(b, '#44433e', 6); floorLines(b, '#42413c', 8);
+  R(64, 104, 192, 14, '#5c4a38'); R(64, 104, 192, 1, '#735d47');
+  sideQuad(b, 0, 64, 0, 0.17, '#4f4033'); sideQuad(b, 256, 320, 0, 0.17, '#4a3c30');
+  sideQuad(b, 268, 296, 0, 0.76, '#2c2b27'); sideQuad(b, 271, 293, 0, 0.72, '#121311');
+  tube(130, 14, 60, 1);
+  dith(108, 150, 104, 6, '#5c5a53'); dith(126, 152, 68, 3, '#68665e', 1);
+  txt('WISMA SEROJA', 166, 70, '#6c6756');
+  // glass entrance + courtyard
+  R(72, 44, 56, 74, '#222527');
+  const gx = 75, gy = 47, gw = 50, gh = 70;
+  if (has('l_fog')) { R(gx, gy, gw, gh, '#8c968f'); dith(gx, gy, gw, gh, '#a8b1aa'); R(gx, gy + 46, gw, 24, '#97a099'); }
+  else {
+    R(gx, gy, gw, gh, '#0b1013'); R(gx, gy + 48, gw, 22, '#151918');
+    R(gx, gy + 30, 13, 18, '#10161a'); R(gx + 36, gy + 34, 14, 14, '#0f1418'); P(gx + 4, gy + 34, '#4a4626'); P(gx + 41, gy + 38, '#4a4626');
+    dith(96, 58, 26, 38, '#3a372a'); ell(109, 96, 12, 2, '#3d3a2c');
+    R(109, 57, 1, 39, '#2b2f31'); R(104, 55, 10, 2, '#3c3f3e'); R(105, 57, 8, 1, '#fff0b8'); dith(103, 58, 12, 3, '#8a835c', 1);
+    if (has('l_figure')) figure(115, 67, 29, '#020203');
+  }
+  R(99, 47, 2, 70, '#222527'); R(94, 76, 2, 14, '#a3a9a8'); R(104, 76, 2, 14, '#a3a9a8');
+  for (let i = 0; i < 12; i++) { P(78 + i, 62 - i, 'rgba(255,255,255,0.12)'); P(108 + i, 100 - i, 'rgba(255,255,255,0.09)'); }
+  if (has('l_hand')) { hand(79, 64, '#8e8a80'); hand(88, 69, '#8e8a80'); }
+  // wall clock
+  if (has('l_clockgone')) { ell(150, 52, 8, 8, '#979180'); P(150, 46, '#2a2a2a'); P(150, 47, '#555'); }
+  else clock(150, 52, 8, has('l_clock33') ? 'red' : 'ok', o);
+  // plaque
+  if (has('l_plaque')) { R(200, 42, 26, 20, '#979180'); P(213, 41, '#2a2a2a'); }
+  else {
+    R(200, 42, 26, 20, '#5e4126'); R(202, 44, 22, 16, '#d3c79f'); R(204, 46, 18, 2, '#8a6a3a');
+    R(204, 51, 18, 1, '#8a7a58'); R(204, 54, 14, 1, '#8a7a58'); ell(219, 56, 2, 2, '#b03a2a'); P(213, 41, '#2a2a2a');
+  }
+  // reception counter
+  dith(138, 124, 102, 3, '#33322e');
+  R(140, 94, 96, 30, '#4a392a'); R(140, 94, 96, 2, '#5e4935');
+  for (const x of [164, 188, 212]) R(x, 107, 1, 16, '#3a2c20');
+  txt('RESEPSIONIS', 167, 99, '#ab9369');
+  R(138, 90, 100, 4, '#7a644c'); R(138, 90, 100, 1, '#957b5e');
+  R(148, 85, 5, 3, '#c9a74a'); R(149, 84, 3, 1, '#e2c463'); R(147, 88, 7, 2, '#3a3a3a');
+  R(158, 84, 4, 6, '#2d3a48'); R(158, 81, 1, 3, '#c03030'); R(160, 80, 1, 4, '#3050c0'); R(161, 82, 1, 2, '#e0e0e0');
+  if (!has('l_monitor')) {
+    R(196, 73, 20, 14, '#18191b'); R(198, 75, 16, 10, '#2f5566'); R(199, 76, 8, 1, '#86b8c8'); R(199, 78, 11, 1, '#5a8899'); R(199, 80, 9, 1, '#5a8899');
+    R(204, 87, 4, 2, '#18191b'); R(201, 89, 10, 1, '#18191b');
+  }
+  R(186, 89, 10, 1, '#2a2a2a');
+  // plant
+  if (has('l_plant')) plant(180, 90); else plant(246, 122);
+  // bench
+  if (has('l_bench')) bench(44, 148, 1.35); else bench(14, 134, 1);
+  // sealed box
+  if (has('l_box')) {
+    dith(110, 151, 24, 2, '#2a2925'); R(112, 138, 20, 13, '#7d5d38'); trapH(133, 138, 114, 130, 112, 132, '#9a7648');
+    R(121, 133, 2, 18, '#c4ac7a'); R(112, 138, 20, 1, '#5e4428'); R(113, 143, 7, 3, '#e0dccc');
+  }
+  return 0;
+}
+
+// ---------- CAM 02 — KORIDOR LANTAI 3 ----------
+const CV = { vx: 160, vy: 78, hx: 160, hy: 117.333, zf: 16 / 3 };
+const cX = (s, z) => CV.vx + s * CV.hx / z;
+const cY = (z, h) => { const yf = CV.vy + CV.hy / z, yc = CV.vy - CV.hy / z; return yf - (yf - yc) * h; };
+function wq(s, z0, z1, h0, h1, c) {
+  let xa = cX(s, z0), xb = cX(s, z1), za = z0, zb = z1;
+  if (xa > xb) { [xa, xb] = [xb, xa]; [za, zb] = [zb, za]; }
+  trapV(Math.round(xa), Math.round(xb), cY(za, h1), cY(za, h0), cY(zb, h1), cY(zb, h0), c);
+}
+const fp = (u, z) => [CV.vx + u * CV.hx / z, CV.vy + CV.hy / z];
+function floorQuad(u0, u1, z0, z1, c) { const a = fp(u0, z1), b = fp(u1, z1), d = fp(u0, z0), e = fp(u1, z0); trapH(a[1], d[1], a[0], b[0], d[0], e[0], c); }
+function ceilTube(z, br) {
+  const z2 = z + 0.22, u = 0.16, yN = cY(z, 1), yF = cY(z2, 1);
+  trapH(yN - 1, yF + 1, cX(-u - 0.04, z), cX(u + 0.04, z), cX(-u - 0.04, z2), cX(u + 0.04, z2), '#3b3c37');
+  trapH(yN, yF, cX(-u, z), cX(u, z), cX(-u, z2), cX(u, z2), br > 0.6 ? '#f3f6ec' : br > 0.3 ? '#b4b7ad' : '#5a5c55');
+  if (br > 0.6) { const fy = cY(z + 0.1, 0); dith(cX(-0.22, z), fy - 2, cX(0.22, z) - cX(-0.22, z), 4, '#6c6a60'); }
+}
+function cDoor(s, z0, z1, open) {
+  wq(s, z0 - 0.06, z1 + 0.06, 0, 0.67, '#3a2a1e');
+  const zE = open ? z1 - 0.15 : z1;
+  wq(s, z0, zE, 0, 0.63, '#6c4c34');
+  const a = z0 + (zE - z0) * 0.18, b = z0 + (zE - z0) * 0.82;
+  wq(s, a, b, 0.36, 0.57, '#5e422d'); wq(s, a, b, 0.06, 0.3, '#5e422d');
+  if (open) wq(s, z1 - 0.15, z1, 0, 0.63, '#030202');
+  const hz = zE - 0.09; wq(s, hz, hz + 0.035, 0.29, 0.32, '#c8b27a');
+}
+function plate(s, z0, z1, num, flip) {
+  wq(s, z0, z1, 0.695, 0.785, '#d8d6cc');
+  wq(s, z0, z1, flip ? 0.765 : 0.695, flip ? 0.785 : 0.715, '#2f4a7a');
+  const zc = (z0 + z1) / 2, x = Math.round(cX(s, zc)) - 5, y = Math.round(cY(zc, 0.745)) - 2;
+  if (flip) txtRot(num, x, y, '#1a1a1a'); else txt(num, x, y, '#1a1a1a');
+}
+function wetSign(cx, by, s, text) {
+  const w = 22 * s, h = 26 * s, t = 14 * s;
+  dith(cx - w / 2 - 1, by - 1, w + 2, 2, '#2c2b27');
+  trapH(by - h, by, cx - t / 2, cx + t / 2, cx - w / 2, cx + w / 2, '#d9b52a');
+  trapH(by - h, by - h + Math.max(1, 2 * s), cx - t / 2, cx + t / 2, cx - t / 2 - 0.6 * s, cx + t / 2 + 0.6 * s, '#9a7c18');
+  if (text) { txt('AWAS', cx - 7, by - h + 6, '#1a1a1a'); txt('LICIN', cx - 9, by - h + 17, '#1a1a1a'); R(cx - 6, by - h + 13, 12, 1, '#1a1a1a'); }
+  else R(cx - 0.5, by - h * 0.7, 1, Math.max(1, h * 0.35), '#1a1a1a');
+}
+function roomCorridor(has, o) {
+  const b = { x0: 130, y0: 56, x1: 190, y1: 100, vx: 160, vy: 78 };
+  box(b, { ceil: '#6a6c64', floor: '#55534b', side: '#8a907c', side2: '#838974', wall: '#7b7e70' });
+  for (const z of [1.25, 1.55, 1.95, 2.45, 3.1, 4.0]) { const y = Math.round(cY(z, 1)); if (y >= 0) R(cX(-1, z), y, cX(1, z) - cX(-1, z), 1, '#5c5e57'); }
+  for (const u of [-0.5, 0, 0.5]) { const p = [cX(u, 1.15), cY(1.15, 1)], q = [cX(u, CV.zf), cY(CV.zf, 1)]; ln(p[0], p[1], q[0], q[1], '#5c5e57'); }
+  for (const z of [1.2, 1.45, 1.8, 2.3, 3.0, 4.1]) { const y = Math.round(cY(z, 0)); if (y < H) R(cX(-1, z), y, cX(1, z) - cX(-1, z), 1, '#4a4842'); }
+  for (const u of [-0.66, -0.33, 0, 0.33, 0.66]) { const p = fp(u, 1.0), q = fp(u, CV.zf); ln(p[0], p[1], q[0], q[1], '#4a4842'); }
+  wq(-1, 1, CV.zf, 0, 0.035, '#4a4438'); wq(1, 1, CV.zf, 0, 0.035, '#4a4438');
+  wq(-1, 1, CV.zf, 0.44, 0.452, '#717866'); wq(1, 1, CV.zf, 0.44, 0.452, '#6b725f');
+  const br = has('c_flicker') ? flick(o) : 1;
+  ceilTube(1.7, br); ceilTube(2.7, 1); ceilTube(4.0, 1);
+  // far wall: elevator
+  R(144, 62, 32, 38, '#5b5f61'); R(146, 64, 28, 36, '#3c3f41');
+  if (has('c_elev')) { R(148, 66, 24, 34, '#000000'); R(148, 66, 7, 34, '#9aa0a3'); R(165, 66, 7, 34, '#9aa0a3'); R(154, 66, 1, 34, '#62676a'); R(165, 66, 1, 34, '#62676a'); }
+  else { R(148, 66, 24, 34, '#9aa0a3'); R(159, 66, 2, 34, '#62676a'); R(151, 66, 1, 34, '#b4babd'); R(163, 66, 1, 34, '#b4babd'); }
+  R(153, 57, 14, 6, '#111111'); txt('3', 158, 58, '#ffb030');
+  R(178, 78, 3, 6, '#3c3f41'); P(179, 80, '#d8d8b0'); P(179, 82, '#d8d8b0');
+  dith(148, 100, 24, 3, '#67655d');
+  // doors
+  cDoor(-1, 1.55, 2.1, false); cDoor(-1, 2.9, 3.35, false);
+  cDoor(1, 1.4, 1.95, has('c_door')); cDoor(1, 2.7, 3.15, false);
+  plate(-1, 1.62, 1.95, '301', has('c_plate')); plate(1, 1.47, 1.8, '302', false);
+  plate(-1, 2.95, 3.25, '303', false); plate(1, 2.75, 3.05, '304', false);
+  // notice board
+  wq(-1, 1.03, 1.34, 0.40, 0.66, '#5a4428'); wq(-1, 1.045, 1.32, 0.42, 0.64, '#9a7444');
+  wq(-1, 1.27, 1.31, 0.50, 0.58, '#d8c860');
+  const poster = has('c_poster');
+  wq(-1, 1.06, 1.26, 0.45, 0.61, poster ? '#8e1a14' : '#e2e0d6');
+  { const x = Math.round(cX(-1, 1.16)), y = Math.round(cY(1.16, 0.53));
+    if (poster) { txt('JANGAN', x - 11, y - 7, '#0a0a0a'); txt('KELUAR', x - 11, y + 1, '#0a0a0a'); }
+    else { R(x - 11, y - 9, 22, 7, '#2f56a0'); txt('INFO', x - 7, y - 8, '#ffffff'); R(x - 10, y + 1, 20, 1, '#777'); R(x - 10, y + 4, 16, 1, '#777'); R(x - 10, y + 7, 18, 1, '#777'); } }
+  // extinguisher
+  wq(1, 1.10, 1.26, 0.47, 0.53, '#a02020'); wq(1, 1.14, 1.22, 0.40, 0.42, '#3a3a3a');
+  if (!has('c_ext')) { wq(1, 1.13, 1.23, 0.18, 0.41, '#b8261e'); wq(1, 1.13, 1.155, 0.2, 0.39, '#e0544a'); wq(1, 1.16, 1.2, 0.41, 0.445, '#2a2a2a'); wq(1, 1.2, 1.215, 0.22, 0.4, '#1a1a1a'); }
+  // puddle
+  if (has('c_puddle')) {
+    floorQuad(-1, -0.6, 1.62, 2.06, '#1b1510');
+    const p = fp(-0.7, 1.8), q = fp(-0.62, 1.5); ell(p[0], p[1], 18, 4, '#1b1510'); ell(q[0], q[1], 12, 3, '#1b1510');
+    P(p[0] - 6, p[1] - 1, '#4c4c4a'); P(p[0] + 5, p[1], '#4c4c4a'); P(q[0] - 2, q[1], '#4c4c4a');
+  }
+  // far figure
+  if (has('c_figure')) figure(147, 62, 41, '#050506');
+  // wet-floor sign
+  if (has('c_sign')) { const p = fp(0.05, 4.3); wetSign(Math.round(p[0]), Math.round(p[1]), 0.32, false); }
+  else { const p = fp(-0.45, 1.35); wetSign(Math.round(p[0]), Math.round(p[1]), 1, true); }
+  return (1 - br) * 0.45;
+}
+
+// ---------- CAM 03 — RUANG ARSIP & KANTOR ----------
+function cabinet(x, open) {
+  R(x, 50, 22, 62, '#868a8e'); R(x, 50, 22, 2, '#9da1a5'); R(x + 21, 50, 1, 62, '#6a6e72');
+  for (let i = 0; i < 4; i++) { const y = 53 + i * 14; R(x + 1, y + 12, 20, 1, '#5d6165'); if (open && i === 1) continue; R(x + 8, y + 5, 6, 2, '#4b4f53'); R(x + 9, y + 2, 4, 2, '#d8d4c4'); }
+  if (open) {
+    const y = 67; R(x + 1, y, 20, 12, '#1d1f21');
+    trapH(y + 2, y + 9, x, x + 21, x - 4, x + 25, '#4a4c4e'); R(x - 1, y + 4, 22, 2, '#d4d0c0'); R(x - 2, y + 7, 24, 1, '#c8c4b4');
+    R(x - 4, y + 9, 29, 13, '#979b9f'); R(x - 4, y + 9, 29, 1, '#b4b8bc'); R(x + 7, y + 14, 8, 2, '#4b4f53');
+    dith(x - 4, y + 22, 29, 2, '#2a2d30');
+  }
+}
+function crt(x, y, on) {
+  R(x, y, 28, 24, '#b4ac96'); R(x, y, 28, 1, '#cbc3ac'); R(x + 27, y, 1, 24, '#8f8875'); R(x + 6, y + 22, 16, 2, '#8f8875');
+  R(x + 3, y + 2, 22, 17, '#6e6858'); R(x + 4, y + 3, 20, 15, '#1c221e'); P(x + 6, y + 5, '#3a443e'); P(x + 7, y + 5, '#3a443e');
+  P(x + 23, y + 20, '#3a8a3a');
+  if (on) E(() => { R(x + 4, y + 3, 20, 15, '#3a0c0a'); dith(x + 4, y + 3, 20, 15, '#521410'); txt('03:33', x + 5, y + 8, '#ff3a2a'); });
+}
+function chairBack(x, y) {
+  R(x + 1, y, 22, 20, '#23272d'); R(x, y + 1, 24, 18, '#23272d'); R(x + 2, y + 1, 20, 1, '#3a4048');
+  R(x + 10, y + 20, 4, 4, '#1a1d21'); R(x - 2, y + 24, 28, 4, '#1c1f24'); R(x + 11, y + 28, 2, 8, '#2a2d31');
+  R(x + 1, y + 36, 22, 2, '#202326'); P(x, y + 38, '#111'); P(x + 23, y + 38, '#111'); P(x + 11, y + 38, '#111');
+  dith(x - 2, y + 39, 28, 2, '#2a2d30');
+}
+function chairSide(x, y) {
+  dith(x - 2, y + 24, 36, 3, '#2a2d30');
+  R(x + 24, y - 26, 6, 28, '#23272d'); R(x + 25, y - 26, 4, 1, '#3a4048');
+  R(x, y, 30, 6, '#1f2328'); R(x, y, 30, 1, '#383e46'); R(x + 13, y + 6, 4, 14, '#2a2d31');
+  R(x + 2, y + 20, 26, 3, '#202326'); P(x + 2, y + 23, '#111'); P(x + 27, y + 23, '#111'); P(x + 14, y + 23, '#111');
+  R(x + 3, y - 6, 18, 2, '#2a2d31'); R(x + 3, y - 4, 2, 4, '#2a2d31');
+}
+function roomArsip(has, o) {
+  const b = { x0: 70, y0: 32, x1: 250, y1: 112, vx: 160, vy: 72 };
+  box(b, { ceil: '#50534c', floor: '#43474a', side: '#6f7568', side2: '#697062', wall: '#7e8577' });
+  ceilLines(b, '#484b45', 6); floorLines(b, '#3b3f42', 10);
+  const dead = has('a_light');
+  tube(128, 14, 64, dead ? 0 : 1);
+  if (!dead) dith(110, 140, 100, 6, '#4c5053');
+  R(230, 36, 12, 4, '#3a3d3a'); R(231, 37, 10, 2, '#55605a');
+  if (dead) E(() => { R(231, 37, 10, 2, '#d6ecff'); dith(222, 40, 28, 16, '#4f6c88'); });
+  // whiteboard
+  R(92, 42, 58, 34, '#8e918c'); R(94, 44, 54, 30, '#d9dcd5'); R(94, 74, 54, 2, '#6a6d68'); R(120, 74, 6, 1, '#c03030');
+  if (has('a_eye')) {
+    const cx = 121, cy = 59;
+    for (let x = -22; x <= 22; x++) { const yy = Math.round(9 * (1 - (x * x) / 484)); P(cx + x, cy - yy, '#1d1d1d'); P(cx + x, cy + yy, '#1d1d1d'); if (x % 6 === 0 && Math.abs(x) < 20) ln(cx + x, cy - yy, cx + x * 1.15, cy - yy - 3, '#1d1d1d'); }
+    ell(cx, cy, 6, 6, '#2a2a2a'); ell(cx, cy, 3, 3, '#000000'); P(cx - 2, cy - 2, '#ffffff'); P(cx - 1, cy - 2, '#ffffff');
+  } else {
+    R(98, 70, 40, 1, '#333'); R(98, 48, 1, 22, '#333');
+    R(102, 60, 5, 10, '#2f55b0'); R(110, 55, 5, 15, '#2f55b0'); R(118, 50, 5, 20, '#b03232');
+    txt('Q3', 130, 47, '#2a2a2a'); ln(128, 56, 145, 54, '#3a3a3a'); ln(128, 60, 142, 61, '#3a3a3a'); ln(128, 65, 144, 64, '#3a3a3a');
+  }
+  // calendar
+  P(165, 43, '#333'); R(156, 45, 18, 22, '#e4e2da'); R(156, 45, 18, 7, '#b33030'); txt('12', 162, 46, '#ffffff');
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) P(158 + c * 3, 54 + r * 3, '#777');
+  // water dispenser
+  R(76, 86, 16, 26, '#c3c6ca'); R(76, 86, 16, 1, '#d9dcdf'); R(80, 91, 8, 6, '#33373a'); P(81, 92, '#c03030'); P(86, 92, '#3060c0'); R(81, 96, 6, 1, '#777'); R(75, 84, 18, 3, '#d0d3d6');
+  if (!has('a_galon')) { R(78, 63, 12, 21, '#3b70b4'); dith(78, 63, 12, 5, '#5a90d0'); R(79, 65, 2, 17, '#79a5dc'); R(88, 66, 1, 15, '#2c5a96'); R(80, 59, 8, 4, '#4a80c4'); R(80, 57, 8, 2, '#2a5aa0'); }
+  else R(82, 82, 4, 2, '#8a8d90');
+  // cabinets + dark gap
+  R(240, 50, 10, 62, '#17181a');
+  if (has('a_eyes')) E(() => { dith(238, 72, 14, 8, '#3c4a36'); R(241, 75, 3, 2, '#e6f2c8'); R(246, 75, 3, 2, '#e6f2c8'); });
+  cabinet(218, false); cabinet(196, has('a_drawer'));
+  // desk 1
+  R(34, 96, 100, 5, '#7c6c55'); R(34, 96, 100, 1, '#9b8a6e'); R(36, 101, 96, 26, '#5d5142'); R(36, 101, 96, 1, '#4a3f33'); dith(34, 127, 102, 2, '#2b2e31');
+  crt(52, 72, has('a_crt')); R(56, 94, 22, 2, '#bcb4a0'); R(100, 93, 12, 3, '#ddd8c8'); R(102, 92, 10, 1, '#cfcab8');
+  // desk 2
+  R(164, 96, 84, 5, '#7c6c55'); R(164, 96, 84, 1, '#9b8a6e'); R(166, 101, 80, 26, '#5d5142'); R(166, 101, 80, 1, '#4a3f33'); dith(164, 127, 86, 2, '#2b2e31');
+  crt(206, 72, false); R(208, 94, 22, 2, '#bcb4a0');
+  if (has('a_rec')) { R(172, 88, 20, 8, '#1c1c1e'); R(172, 88, 20, 1, '#3a3a3e'); ell(177, 92, 2, 2, '#8a8a8a'); ell(187, 92, 2, 2, '#8a8a8a'); P(177, 92, '#111'); P(187, 92, '#111'); R(180, 90, 4, 3, '#5a4a3a'); P(190, 89, '#d02020'); }
+  // waste bin
+  if (has('a_bin')) { R(140, 128, 20, 10, '#686c70'); R(142, 128, 18, 1, '#808488'); ell(140, 133, 3, 5, '#1c1e20'); R(132, 135, 5, 3, '#d6d2c4'); R(127, 138, 4, 2, '#d6d2c4'); R(135, 139, 3, 2, '#cfcabc'); }
+  else { R(146, 118, 12, 16, '#686c70'); dith(147, 120, 10, 13, '#55595d'); R(145, 117, 14, 2, '#80848a'); dith(145, 134, 14, 2, '#2a2d30'); }
+  // chairs
+  if (has('a_chair')) chairSide(104, 138); else chairBack(68, 104);
+  if (has('a_slump')) { const c = '#08080a'; ell(215, 89, 5, 6, c); R(203, 97, 20, 8, c); R(201, 99, 24, 6, c); R(222, 96, 3, 3, c); }
+  chairBack(206, 104);
+  return dead ? 0.62 : 0;
+}
+
+// ---------- CAM 04 — PANTRI & LORONG BELAKANG ----------
+const CANS = ['#c0302a', '#2a70c0', '#e0a020', '#30a050', '#d0d0d0'];
+function roomPantri(has, o) {
+  const b = { x0: 60, y0: 30, x1: 240, y1: 114, vx: 150, vy: 72 };
+  box(b, { ceil: '#4f4c43', floor: '#57544c', side: '#7a7461', side2: '#706a58', wall: '#8b8573' });
+  ceilLines(b, '#47443c', 6); floorLines(b, '#4a4740', 9);
+  tube(118, 13, 56, 1); dith(100, 146, 92, 6, '#635f56');
+  if (has('p_shadow')) figureAlpha(30, 50, 66, '#0e0c08', 0.55);
+  // counter + backsplash
+  R(66, 66, 78, 22, '#a9ada6');
+  for (let x = 66; x <= 144; x += 6) R(x, 66, 1, 22, '#92968f');
+  for (let y = 66; y <= 88; y += 6) R(66, y, 78, 1, '#92968f');
+  R(66, 92, 78, 22, '#6f6656'); R(64, 88, 82, 4, '#9a9488'); R(64, 88, 82, 1, '#b4aea0');
+  for (const x of [85, 105, 125]) R(x, 93, 1, 20, '#5a5245');
+  for (const x of [80, 100, 120, 138]) R(x, 100, 3, 1, '#c0b8a0');
+  // shelf + cups
+  R(68, 50, 64, 3, '#6b5238'); R(68, 50, 64, 1, '#86684a'); R(74, 53, 2, 4, '#4a3a28'); R(124, 53, 2, 4, '#4a3a28');
+  if (!has('p_cups')) for (const x of [74, 92, 110]) for (let k = 0; k < 4; k++) { R(x, 47 - k * 3, 9, 3, k % 2 ? '#d9dbd6' : '#7a9cc0'); P(x, 47 - k * 3, '#5a6a7a'); }
+  // kettle
+  R(73, 87, 13, 1, '#222');
+  if (!has('p_kettle')) { R(74, 77, 11, 10, '#a9adb0'); R(75, 75, 9, 2, '#b9bdc0'); R(77, 73, 5, 2, '#2a2a2a'); R(70, 79, 4, 2, '#a9adb0'); P(69, 78, '#a9adb0'); R(85, 77, 2, 8, '#2a2a2a'); R(84, 76, 3, 1, '#2a2a2a'); R(76, 79, 1, 6, '#d8dcde'); }
+  // mug
+  if (has('p_mug')) { R(155, 77, 7, 8, '#e4e2da'); R(162, 79, 2, 4, '#e4e2da'); R(156, 77, 5, 1, '#3a2518'); }
+  else { R(121, 80, 7, 8, '#e4e2da'); R(128, 82, 2, 4, '#e4e2da'); R(122, 80, 5, 1, '#3a2518'); }
+  // clock
+  clock(160, 46, 9, has('p_clock') ? 'blank' : 'ok', o);
+  // fridge
+  R(150, 85, 22, 29, '#cdd0ca'); R(150, 85, 22, 1, '#e2e4df'); R(171, 85, 1, 29, '#a6aaa4'); R(150, 96, 22, 1, '#a6aaa4'); R(168, 89, 2, 5, '#8a8e8a'); R(168, 99, 2, 8, '#8a8e8a'); R(154, 100, 3, 3, '#c03030');
+  dith(148, 114, 26, 2, '#3a3830');
+  // vending machine
+  const red = has('p_vend');
+  R(176, 40, 30, 74, '#2b323c'); R(176, 40, 30, 2, '#3c4552'); R(205, 40, 1, 74, '#1d232b');
+  R(199, 54, 5, 2, '#11161c'); R(200, 60, 3, 6, '#7a828c'); R(180, 96, 16, 7, '#0e1217');
+  E(() => {
+    R(179, 44, 18, 50, red ? '#6e1a14' : '#cfe4f6');
+    for (let r = 0; r < 5; r++) { R(180, 53 + r * 9, 16, 1, red ? '#3a0c0a' : '#8aa6c0'); for (let c = 0; c < 4; c++) R(181 + c * 4, 47 + r * 9, 3, 6, red ? '#3a0c0a' : CANS[(r + c) % 5]); }
+    R(199, 47, 5, 4, red ? '#ff3a28' : '#7fd8ff');
+    dith(174, 115, 34, 5, red ? '#5c2a26' : '#56626e');
+  });
+  // back exit door + KELUAR sign
+  R(210, 52, 28, 62, '#3a3a35');
+  if (has('p_door')) { R(212, 54, 24, 60, '#030303'); R(212, 54, 17, 60, '#6e7066'); R(214, 82, 13, 2, '#a3a59c'); }
+  else { R(212, 54, 24, 60, '#6e7066'); R(212, 54, 24, 1, '#85877d'); R(214, 82, 20, 2, '#a3a59c'); R(223, 60, 1, 18, '#5f6158'); }
+  R(210, 42, 28, 9, '#222');
+  const rev = has('p_exit');
+  E(() => { R(211, 43, 26, 7, rev ? '#6e1612' : '#1f8a44'); txt(rev ? 'RAULEK' : 'KELUAR', 213, 44, rev ? '#e0a8a0' : '#eaffea'); dith(206, 51, 36, 2, rev ? '#4a2420' : '#2f5a3a'); });
+  // plastic chair
+  if (!has('p_chair')) {
+    R(110, 112, 16, 13, '#b8bec4'); R(113, 115, 10, 1, '#8f969d'); R(113, 118, 10, 1, '#8f969d');
+    R(108, 126, 20, 4, '#c9ced3'); R(108, 126, 20, 1, '#dfe3e6');
+    ln(109, 130, 106, 146, '#8f969d'); ln(126, 130, 129, 146, '#8f969d'); ln(112, 130, 114, 144, '#8f969d'); ln(123, 130, 121, 144, '#8f969d');
+    dith(104, 146, 28, 2, '#38362f');
+  }
+  // extra wooden chair facing the wall
+  if (has('p_chair2')) {
+    dith(20, 152, 24, 2, '#2c2a25');
+    R(37, 108, 3, 27, '#5e4128'); R(29, 111, 9, 2, '#6b4a2e'); R(29, 117, 9, 2, '#6b4a2e');
+    R(22, 132, 18, 3, '#6b4a2e'); R(22, 132, 18, 1, '#86603e'); R(23, 135, 2, 18, '#4e3520'); R(37, 135, 2, 18, '#4e3520');
+  }
+  return 0;
+}
+
+// ---------- CAM 05 — PARKIR & TANGGA DARURAT ----------
+function scooter() {
+  dith(18, 146, 66, 2, '#3a3934');
+  ell(32, 140, 6, 6, '#141517'); ell(32, 140, 2, 2, '#5a5a5c'); ell(76, 140, 6, 6, '#141517'); ell(76, 140, 2, 2, '#5a5a5c');
+  R(24, 116, 26, 16, '#2a2f37'); R(26, 114, 22, 2, '#363c45'); R(28, 111, 20, 4, '#17181a'); R(40, 128, 30, 6, '#2a2f37');
+  ln(70, 134, 76, 108, '#2a2f37'); ln(71, 134, 77, 108, '#2a2f37'); R(73, 106, 10, 2, '#1d1f22'); R(74, 112, 6, 6, '#2f353e'); P(79, 114, '#c8c09a');
+  R(22, 120, 2, 4, '#9a1a1a');
+}
+function roomParkir(has, o) {
+  const b = { x0: 40, y0: 40, x1: 280, y1: 108, vx: 160, vy: 74 };
+  box(b, { ceil: '#3c3d3b', floor: '#605f59', side: '#53534e', side2: '#4e4e49', wall: '#5c5c57' });
+  floorLines(b, '#585751', 6);
+  dith(60, 48, 30, 18, '#545450'); dith(150, 80, 40, 22, '#565651', 1); dith(200, 44, 20, 30, '#555550');
+  ln(84, 108, 30, 180, '#857b4c'); ln(206, 108, 262, 180, '#857b4c');
+  dith(60, 122, 70, 14, '#6a6962'); dith(196, 116, 60, 12, '#6a6962', 1);
+  // floor arrow
+  const rev = has('k_arrow'), ac = rev ? '#9a2a22' : '#a7a080';
+  if (rev) { R(198, 141, 34, 5, ac); for (let i = 0; i < 10; i++) R(197 - i, 134 + i, 1, 19 - 2 * i, ac); }
+  else { R(184, 141, 34, 5, ac); for (let i = 0; i < 10; i++) R(218 + i, 134 + i, 1, 19 - 2 * i, ac); dith(184, 134, 44, 19, '#605f59'); }
+  if (has('k_steps')) for (let i = 0; i < 12; i++) {
+    const t = i / 11, x = Math.round(96 + 148 * t), y = Math.round(176 - 68 * t), s = i % 2 ? 3 : -3;
+    const w = Math.max(2, Math.round(5 - 3 * t)), h = Math.max(4, Math.round(9 - 5 * t));
+    R(x + s, y - h, w, Math.ceil(h * 0.6), '#2e251b'); R(x + s, y - Math.floor(h * 0.3), w, Math.max(1, Math.floor(h * 0.3)), '#2e251b');
+  }
+  // pipes + lamps
+  R(0, 9, W, 5, '#5f5244'); R(0, 9, W, 1, '#7a6a58'); R(0, 13, W, 1, '#3f362c'); for (let x = 10; x < W; x += 46) R(x, 7, 3, 9, '#2e2f2e');
+  R(0, 22, W, 3, '#4f5c5c'); R(0, 22, W, 1, '#6a7a7a');
+  R(100, 40, 3, 68, '#5a5e5e'); R(100, 40, 1, 68, '#727676');
+  for (const x of [88, 226]) { R(x - 1, 25, 7, 2, '#2a2a28'); R(x, 27, 5, 4, '#ece4b4'); R(x - 1, 27, 1, 4, '#2a2a28'); R(x + 5, 27, 1, 4, '#2a2a28'); dith(x - 6, 31, 17, 4, '#77735c'); }
+  // locker
+  R(56, 58, 20, 50, '#5b6b72'); R(56, 58, 20, 1, '#71828a'); R(75, 58, 1, 50, '#46545a');
+  if (has('k_locker')) {
+    R(57, 59, 18, 48, '#14181a'); R(58, 62, 16, 1, '#5a5e60'); R(63, 63, 6, 16, '#3a3226'); R(65, 62, 2, 2, '#888');
+    trapV(44, 56, 62, 104, 58, 108, '#6c7c84'); for (let i = 0; i < 4; i++) R(47, 66 + i * 3, 7, 1, '#4a585e');
+  } else { for (let i = 0; i < 4; i++) R(60, 62 + i * 3, 12, 1, '#3f4b51'); R(72, 80, 2, 6, '#c0c8cc'); }
+  // stairwell
+  const lampOn = !has('k_lamp');
+  R(234, 46, 44, 62, '#3a3a37'); R(236, 48, 40, 60, lampOn ? '#26302a' : '#111312');
+  if (lampOn) dith(236, 48, 40, 24, '#3a5442', 1);
+  for (let i = 0; i < 6; i++) { R(238 + i * 6, 100 - i * 8, 38 - i * 6, 2, lampOn ? '#46574b' : '#1c201d'); R(238 + i * 6, 102 - i * 8, 38 - i * 6, 6, lampOn ? '#2e3a32' : '#151816'); }
+  if (has('k_stair')) figure(247, 62, 44, '#020302');
+  R(244, 40, 24, 5, '#222');
+  E(() => { if (lampOn) { R(245, 41, 22, 3, '#4dff86'); P(249, 41, '#eafff0'); R(250, 42, 1, 2, '#eafff0'); P(251, 43, '#eafff0'); R(256, 42, 8, 1, '#eafff0'); dith(238, 45, 36, 4, '#2f5a3c'); } else R(245, 41, 22, 3, '#26332b'); });
+  // boxes
+  if (!has('k_boxes')) {
+    dith(184, 126, 32, 2, '#3a3934');
+    R(186, 112, 16, 14, '#7a5a36'); R(186, 112, 16, 1, '#977048'); R(193, 112, 2, 14, '#b39a6a');
+    R(202, 114, 12, 12, '#6e5030'); R(202, 114, 12, 1, '#8a6640');
+    R(189, 98, 14, 14, '#836140'); R(189, 98, 14, 1, '#a07850'); R(195, 98, 2, 14, '#b39a6a');
+  }
+  // cone
+  if (has('k_cone')) { dith(162, 150, 22, 2, '#3a3934'); R(164, 147, 18, 3, '#2a2420'); trapH(128, 147, 171, 175, 166, 180, '#d8561c'); trapH(135, 139, 169, 177, 168, 178, '#e8e4dc'); }
+  // scooter
+  if (has('k_scooter')) { C.save(); C.setTransform(-1, 0, 0, 1, 132, 8); scooter(); C.restore(); } else scooter();
+  // pillar (closest)
+  R(118, 0, 34, 158, '#8b887d'); R(118, 0, 6, 158, '#6e6b62'); R(150, 0, 2, 158, '#9c998e');
+  for (let y = 128; y < 158; y++) for (let x = 118; x < 152; x++) if (((x + y) >> 2) & 1) P(x, y, '#1b1b1b'); else if (x > 123) P(x, y, '#d2a826'); else P(x, y, '#9e7f1c');
+  R(118, 126, 34, 2, '#3a3a36'); dith(110, 158, 50, 3, '#3c3b37');
+  if (has('k_pillar')) figureAlpha(138, 58, 70, '#0e0e12', 0.5);
+  return 0;
+}
+const ROOM_FN = [roomLobby, roomCorridor, roomArsip, roomPantri, roomParkir];
+
+// Pure: same (cam, list, o) always gives the same pixels. list = anomaly ids active in this room.
+function renderRoom(ctx, cam, list, o) {
+  C = ctx; EM = [];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const set = new Set(list), has = id => set.has(id);
+  const dark = ROOM_FN[cam](has, o) || 0;
+  if (dark > 0) { C.fillStyle = `rgba(6,12,32,${dark})`; C.fillRect(0, 0, W, H); }
+  for (const f of EM) f();
+  EM = [];
+}
+
+// Color grading for the three vision modes + noise / static.
+const NZ = new Float32Array(65536); for (let i = 0; i < 65536; i++) NZ[i] = Math.random() * 2 - 1;
+function gradeInto(s, d, P) {
+  const mode = P.mode, g = P.grain || 0, mor = P.morning || 0, mix = P.mix, tear = P.tear, sb = P.staticBright == null ? 1 : P.staticBright;
+  const off = (Math.random() * 65536) | 0, off2 = (Math.random() * 65536) | 0;
+  for (let y = 0; y < H; y++) {
+    const m = mix ? mix[y] : 0, sh = tear ? tear[y] : 0;
+    for (let x = 0; x < W; x++) {
+      let sx = x - sh; if (sx < 0) sx = 0; else if (sx >= W) sx = W - 1;
+      const si = (y * W + sx) * 4, di = (y * W + x) * 4;
+      let r = s[si], gg = s[si + 1], b = s[si + 2];
+      if (m > 0) { const v = (NZ[(off2 + y * 331 + x * 7) & 65535] * 0.5 + 0.5) * 255 * sb; r += (v - r) * m; gg += (v - gg) * m; b += (v - b) * m; }
+      const l = 0.299 * r + 0.587 * gg + 0.114 * b;
+      if (mode === 0) { r = (l + (r - l) * 0.55) * 0.93 + 2; gg = (l + (gg - l) * 0.55) * 1.04 + 7; b = (l + (b - l) * 0.55) * 0.97 + 5; }
+      else if (mode === 1) { const v = l * 1.25 + 8; r = v * 0.6; gg = v * 0.98; b = v * 0.66; }
+      else { const v = l * 1.2 + 6; r = v * 1.06; gg = v * 0.66; b = v * 0.22; }
+      if (mor > 0) { r += (r * 0.18 + 30) * mor; gg += (gg * 0.07 + 15) * mor; b -= b * 0.18 * mor; }
+      if (g > 0) { const n = NZ[(off + y * W + x) & 65535] * g; r += n; gg += n; b += n; }
+      d[di] = r; d[di + 1] = gg; d[di + 2] = b; d[di + 3] = 255;
+    }
+  }
+}
+
+// =====================================================================
+// 4. Web Audio Surveillance Ambience & Foley Engine
+// =====================================================================
+const AU = { ctx: null, master: null, amb: null, sfx: null, far: null, noise: null, brown: null, beds: [], hiss: null, muted: false, sfxOn: true, ambOn: true, stopTimer: 0 };
+function auInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended' && !AU.muted) AU.ctx.resume().catch(() => {}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try {
+    const c = new AC(); AU.ctx = c;
+    AU.master = c.createGain(); AU.master.gain.value = 0.8; AU.master.connect(c.destination);
+    AU.amb = c.createGain(); AU.amb.gain.value = AU.ambOn ? 1 : 0; AU.amb.connect(AU.master);
+    AU.sfx = c.createGain(); AU.sfx.gain.value = AU.sfxOn ? 1 : 0; AU.sfx.connect(AU.master);
+    AU.far = c.createBiquadFilter(); AU.far.type = 'lowpass'; AU.far.frequency.value = 900; AU.far.connect(AU.amb);
+    const len = c.sampleRate * 2;
+    AU.noise = c.createBuffer(1, len, c.sampleRate); const d = AU.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    AU.brown = c.createBuffer(1, len, c.sampleRate); const bd = AU.brown.getChannelData(0); let last = 0;
+    for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
+    if (c.state === 'suspended') c.resume().catch(() => {});
+  } catch (e) { AU.ctx = null; }
+}
+const auOK = () => AU.ctx && !AU.muted;
+function nsrc(buf) { const s = AU.ctx.createBufferSource(); s.buffer = buf; s.loop = true; return s; }
+function bOsc(type, f, gv, dest, srcs, filt) {
+  const c = AU.ctx, o = c.createOscillator(); o.type = type; o.frequency.value = f; const g = c.createGain(); g.gain.value = gv;
+  if (filt) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = filt; o.connect(fl); fl.connect(g); } else o.connect(g);
+  g.connect(dest); srcs.push(o); return g;
+}
+function bNoise(buf, type, f, q, gv, dest, srcs) {
+  const c = AU.ctx, s = nsrc(buf), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  const g = c.createGain(); g.gain.value = gv; s.connect(fl); fl.connect(g); g.connect(dest); srcs.push(s); return g;
+}
+const BEDS = [
+  (g, s) => { const w = bNoise(AU.noise, 'lowpass', 420, 0.7, 0.14, g, s); bOsc('sine', 0.11, 0.09, w.gain, s); bOsc('sine', 57, 0.05, g, s); bOsc('sine', 114, 0.012, g, s); },
+  (g, s) => { bOsc('sawtooth', 60, 0.05, g, s, 420); bOsc('sine', 120, 0.035, g, s); bNoise(AU.noise, 'highpass', 4000, 0.5, 0.012, g, s); },
+  (g, s) => { bNoise(AU.noise, 'bandpass', 650, 0.9, 0.22, g, s); bOsc('triangle', 190, 0.01, g, s); bOsc('triangle', 193.5, 0.01, g, s); },
+  (g, s) => { bOsc('square', 50, 0.06, g, s, 160); bNoise(AU.brown, 'lowpass', 260, 0.7, 0.12, g, s); },
+  (g, s) => { bNoise(AU.brown, 'lowpass', 120, 0.6, 0.5, g, s); bOsc('sine', 33, 0.06, g, s); }
+];
+function auStartBeds() {
+  if (!AU.ctx) return; auStopBeds(true);
+  const c = AU.ctx;
+  AU.beds = BEDS.map(fn => { const g = c.createGain(); g.gain.value = 0; g.connect(AU.amb); const srcs = []; fn(g, srcs); srcs.forEach(x => x.start()); return { g, srcs }; });
+  const hs = []; const hg = bNoise(AU.noise, 'bandpass', 2600, 0.8, 0, AU.amb, hs); hs.forEach(x => x.start()); AU.hiss = { g: hg, srcs: hs };
+  auSetCam(S.cam);
+}
+function auKill(b) { b.srcs.forEach(x => { try { x.stop(); } catch (e) {} try { x.disconnect(); } catch (e) {} }); try { b.g.disconnect(); } catch (e) {} }
+function auStopBeds(now) {
+  clearTimeout(AU.stopTimer);
+  const all = AU.beds.concat(AU.hiss ? [AU.hiss] : []); AU.beds = []; AU.hiss = null;
+  if (!all.length) return;
+  if (now || !AU.ctx) { all.forEach(auKill); return; }
+  const t = AU.ctx.currentTime; all.forEach(b => b.g.gain.setTargetAtTime(0, t, 0.35));
+  AU.stopTimer = setTimeout(() => all.forEach(auKill), 1800);
+}
+function auSetCam(i) { if (!AU.ctx) return; const t = AU.ctx.currentTime; AU.beds.forEach((b, k) => b.g.gain.setTargetAtTime(k === i ? 0.9 : 0, t, 0.25)); }
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+function sNoise(dur, type, f, q, peak, dest, when = 0) {
+  const c = AU.ctx, t = c.currentTime + when, s = c.createBufferSource(); s.buffer = AU.noise;
+  const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain();
+  s.connect(fl); fl.connect(g); g.connect(dest || AU.sfx); env(g, t, 0.004, peak, dur); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+function sTone(type, f, dur, peak, when = 0, f2 = 0, dest = null) {
+  const c = AU.ctx, t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  o.connect(g); g.connect(dest || AU.sfx); env(g, t, 0.006, peak, dur); o.start(t); o.stop(t + dur + 0.05);
+}
+const SFX = {
+  clack() { if (!auOK()) return; sNoise(0.03, 'highpass', 2500, 0.7, 0.3); sTone('square', 170, 0.03, 0.06); },
+  stat(v = 0.16) { if (!auOK()) return; sNoise(0.18, 'bandpass', 1800, 0.6, v); },
+  relay() { if (!auOK()) return; sTone('square', 1400, 0.012, 0.05); sNoise(0.015, 'highpass', 3000, 1, 0.08); },
+  chime() { if (!auOK()) return; sTone('sine', 880, 0.6, 0.11); sTone('sine', 1318.5, 0.7, 0.07, 0.09); },
+  thump() { if (!auOK()) return; sTone('sine', 140, 0.45, 0.3, 0, 38); },
+  buzz() { if (!auOK()) return; sTone('sawtooth', 92, 0.28, 0.05); sNoise(0.02, 'highpass', 2000, 1, 0.1); },
+  morning() { if (!auOK()) return; [523.25, 659.25, 783.99].forEach((f, i) => sTone('sine', f, 1.6, 0.06, i * 0.18)); },
+  lost() { if (!auOK()) return; sNoise(1.6, 'bandpass', 1500, 0.4, 0.12); },
+  heart(v) { if (!auOK()) return; sTone('sine', 55, 0.18, 0.25 * v, 0, 32, AU.amb); sTone('sine', 50, 0.2, 0.18 * v, 0.24, 30, AU.amb); },
+  foley() {
+    if (!auOK()) return; const k = (Math.random() * 4) | 0;
+    if (k === 0) [523, 1187, 1720].forEach((f, i) => sTone('triangle', f, 0.6 + i * 0.2, 0.025, 0, 0, AU.far));
+    else if (k === 1) { sNoise(0.02, 'bandpass', 2000, 2, 0.1, AU.far); sNoise(0.03, 'bandpass', 1200, 2, 0.08, AU.far, 0.09); }
+    else if (k === 2) { sTone('sine', 1046.5, 1.4, 0.05, 0, 0, AU.far); sTone('sine', 1318.5, 1.2, 0.02, 0.02, 0, AU.far); }
+    else for (let i = 0; i < 8; i++) sNoise(0.03, 'bandpass', 300 + Math.random() * 200, 1, 0.05, AU.far, i * 0.05);
+  }
+};
+function auSetMute(m) { AU.muted = m; if (!AU.ctx) return; if (m) AU.ctx.suspend().catch(() => {}); else AU.ctx.resume().catch(() => {}); }
+
+// =====================================================================
+// 5. Shift Loop, Anomaly Scheduler, Report Verifier & Signal Mask
+// =====================================================================
+const D = () => DIFF[S.diff];
+const hourIdx = () => Math.min(2, Math.floor(S.shiftT / D().dur * 3));
+function curClockH() {
+  if (S.phase === 'active') return 3 + 3 * Math.min(1, S.shiftT / D().dur);
+  if (S.phase === 'won') return 6;
+  if (S.phase === 'lost') return 3 + 3 * Math.min(1, S.shiftT / D().dur);
+  return 3;
+}
+function clockStr(full) {
+  const s = Math.floor(curClockH() * 3600), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  const p = n => String(n).padStart(2, '0'); return full ? `${p(h)}:${p(m)}:${p(x)}` : `${p(h)}:${p(m)}`;
+}
+function startShift() {
+  auInit();
+  S.phase = 'grace'; S.grace = GRACE; S.shiftT = 0; S.active = []; S.recent = {}; S.seenShift = new Set();
+  S.corr = 0; S.score = 0; S.combo = 0; S.best = 0; S.fixed = 0; S.falseR = 0; S.fastest = null;
+  S.cooldown = 0; S.checking = null; S.selCat = null; S.morning = 0; S.endShown = false; S.won = false;
+  S.hiccup = 0; S.flash = 0; S.foleyT = 20 + Math.random() * 25; S.hbT = 0;
+  hideToast(); show('menu', false); show('endModal', false);
+  switchCam(0, true); auStartBeds();
+  logLine(`SHIFT DIMULAI · ${D().name}`, 'd'); logLine('Fase observasi: hafalkan setiap ruangan.');
+  refreshUI();
+}
+function beginActive() {
+  if (S.phase !== 'grace') return;
+  S.phase = 'active'; S.nextSpawn = 5 + Math.random() * 4;
+  logLine('03:00 · Pengawasan aktif.', 'w'); SFX.relay(); refreshUI();
+}
+function nextInterval() { const iv = D().iv[hourIdx()]; return iv * (0.8 + Math.random() * 0.4); }
+function trySpawn() {
+  const d = D(), tier = Math.min(2, hourIdx() + d.boost), allowed = new Set(TIER_CATS[tier]);
+  const counts = [0, 0, 0, 0, 0]; S.active.forEach(a => counts[a.def.cam]++);
+  const roomOk = counts.map(n => n === 0 || (n === 1 && d.overlap > 0 && Math.random() < d.overlap));
+  const ids = new Set(S.active.map(a => a.def.id)), slots = new Set(S.active.map(a => a.def.slot));
+  const pool = ANOMALIES.filter(x => allowed.has(x.cat) && roomOk[x.cam] && !ids.has(x.id) && !slots.has(x.slot) && !(S.recent[x.id] > S.shiftT - 30));
+  if (!pool.length) return false;
+  const wts = pool.map(x => S.seenShift.has(x.id) ? 1 : 2.5); let r = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[0];
+  for (let i = 0; i < pool.length; i++) { r -= wts[i]; if (r <= 0) { pick = pool[i]; break; } }
+  S.active.push({ def: pick, t0: S.shiftT, rt0: S.rt }); S.seenShift.add(pick.id);
+  if (pick.cam === S.cam) { S.hiccup = 0.35; SFX.stat(0.07); } // anti-pop: hide the transition frame
+  return true;
+}
+function submitReport() {
+  if (S.phase === 'grace') { logLine('Belum ada anomali. Fase observasi.', 'w'); return; }
+  if (S.phase !== 'active') return;
+  if (S.checking) return;
+  if (S.cooldown > 0) { logLine(`Tunggu ${S.cooldown.toFixed(1)} dtk.`, 'w'); return; }
+  if (!S.selCat) { logLine('Pilih jenis anomali dulu.', 'w'); return; }
+  S.checking = { cam: S.selCam, cat: S.selCat, t: 1.8, tick: 0 };
+  logLine(`Memeriksa ${ROOMS[S.selCam].code} · ${CAT_LABEL[S.selCat]}...`, 'd');
+  SFX.clack(); refreshUI();
+}
+function resolveReport() {
+  const { cam, cat } = S.checking; S.checking = null; const d = D();
+  const idx = S.active.findIndex(a => a.def.cam === cam && a.def.cat === cat);
+  if (idx >= 0) {
+    const a = S.active.splice(idx, 1)[0]; // removal = room instantly renders its baseline
+    S.recent[a.def.id] = S.shiftT; S.fixed++; S.combo++; S.best = Math.max(S.best, S.combo);
+    S.score += Math.round(100 * (1 + 0.25 * (S.combo - 1)));
+    S.corr = Math.max(0, S.corr - d.relief);
+    const took = S.rt - a.rt0; S.fastest = S.fastest == null ? took : Math.min(S.fastest, took);
+    if (!SAVE.found.includes(a.def.id)) SAVE.found.push(a.def.id);
+    SAVE.totalFixed++; SAVE.fast = SAVE.fast == null ? took : Math.min(SAVE.fast, took); persist();
+    if (cam === S.cam) S.flash = 0.3;
+    SFX.chime(); SFX.thump(); toast('ANOMALI DIPERBAIKI', 'ok');
+    logLine(`✓ ${ROOMS[cam].code}: ${a.def.name}`);
+  } else {
+    S.falseR++; S.combo = 0; S.corr = Math.min(100, S.corr + d.falsePen); S.cooldown = d.cooldown;
+    SFX.buzz(); toast('NIHIL — LAPORAN PALSU', 'bad');
+    logLine(`✗ ${ROOMS[cam].code} · ${CAT_LABEL[cat]}: tidak ditemukan`, 'e');
+  }
+  S.selCat = null; refreshUI();
+}
+function endShift(won) {
+  S.phase = won ? 'won' : 'lost'; S.won = won; S.endT = won ? 3.0 : 2.6; S.checking = null;
+  auStopBeds(false);
+  if (won) { SFX.morning(); logLine('06:00 · Shift selesai.', 'w'); } else { SFX.lost(); logLine('SINYAL TERPUTUS', 'e'); }
+  SAVE.shifts++; if (won) { SAVE.cleared++; SAVE.highest = Math.max(SAVE.highest, S.diff); } persist();
+  hideToast(); refreshUI();
+}
+function switchCam(i, silent) {
+  i = ((i % 5) + 5) % 5;
+  if (i === S.cam && !silent) return;
+  S.cam = i; S.selCam = i; S.wipe = 0.18;
+  if (!silent) { SFX.clack(); SFX.stat(); }
+  auSetCam(i); refreshUI();
+}
+function update(dt) {
+  S.rt += dt;
+  if (S.wipe > 0) S.wipe -= dt; if (S.hiccup > 0) S.hiccup -= dt; if (S.flash > 0) S.flash -= dt;
+  if (S.toastT > 0) { S.toastT -= dt; if (S.toastT <= 0) hideToast(); }
+  if (S.paused) return;
+  if (S.phase === 'menu') { S.attractT += dt; if (S.attractT > 6) { S.attractT = 0; S.cam = (S.cam + 1) % 5; S.wipe = 0.18; } }
+  else if (S.phase === 'grace') { S.grace -= dt; if (S.grace <= 0) beginActive(); }
+  else if (S.phase === 'active') {
+    const d = D(); S.shiftT += dt;
+    S.nextSpawn -= dt; if (S.nextSpawn <= 0) { S.nextSpawn = trySpawn() ? nextInterval() : 4; }
+    const n = S.active.length; if (n) S.corr += n * d.corr * (n >= 3 ? 1.6 : 1) * dt;
+    if (S.cooldown > 0) S.cooldown = Math.max(0, S.cooldown - dt);
+    if (S.checking) { const c = S.checking; c.t -= dt; c.tick -= dt; if (c.tick <= 0) { c.tick = 0.16; SFX.relay(); } if (c.t <= 0) resolveReport(); }
+    S.foleyT -= dt; if (S.foleyT <= 0) { S.foleyT = 20 + Math.random() * 25; SFX.foley(); }
+    if (S.corr >= 65) { S.hbT -= dt; if (S.hbT <= 0) { const k = Math.min(1, (S.corr - 65) / 35); S.hbT = 1.1 - k * 0.35; SFX.heart(0.35 + 0.65 * k); } }
+    S.hissT -= dt; if (S.hissT <= 0 && AU.hiss && AU.ctx) { S.hissT = 0.25; AU.hiss.g.gain.setTargetAtTime(Math.min(0.05, n * 0.008 + S.corr * 0.0002), AU.ctx.currentTime, 0.4); }
+    if (S.corr >= 100) { S.corr = 100; endShift(false); }
+    else if (S.shiftT >= d.dur) { S.shiftT = d.dur; endShift(true); }
+  } else if (S.phase === 'won') { S.morning = Math.min(1, S.morning + dt / 2.4); S.endT -= dt; if (S.endT <= 0 && !S.endShown) showEnd(); }
+  else if (S.phase === 'lost') { S.endT -= dt; if (S.endT <= 0 && !S.endShown) showEnd(); }
+}
+
+// --- frame composition ---
+const cv = document.getElementById('cv'), cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
+const rc = document.createElement('canvas'); rc.width = W; rc.height = H; const rctx = rc.getContext('2d', { willReadFrequently: true }); rctx.imageSmoothingEnabled = false;
+const outImg = cx.createImageData(W, H), MIX = new Float32Array(H), TEAR = new Int8Array(H);
+const roomList = cam => S.active.filter(a => a.def.cam === cam).map(a => a.def.id);
+function draw() {
+  S.frame++;
+  const o = { t: S.rt, still: false, clockH: curClockH(), safe: S.safe };
+  renderRoom(rctx, S.cam, roomList(S.cam), o);
+  const src = rctx.getImageData(0, 0, W, H).data;
+  const n = S.active.length, full = !S.safe;
+  MIX.fill(0); TEAR.fill(0);
+  let staticBright = full ? 1 : 0.55;
+  if (S.phase === 'lost') MIX.fill(1);
+  else {
+    if (S.wipe > 0) { const p = 1 - S.wipe / 0.18, yc = p * (H + 60) - 30; for (let y = 0; y < H; y++) { const dd = Math.abs(y - yc); MIX[y] = Math.max(0.18, dd < 26 ? 1 - dd / 40 : 0.18); } }
+    if (S.hiccup > 0) { const p = 1 - S.hiccup / 0.35, yb = p * H * 1.4; for (let y = 0; y < H; y++) { const band = Math.abs(y - yb) < 22 ? 1 : 0; MIX[y] = Math.max(MIX[y], (full ? 0.82 : 0.6) * (1 - p * 0.55), band ? (full ? 1 : 0.8) : 0); } }
+    if (S.flash > 0) { const k = S.flash / 0.3; for (let y = 0; y < H; y++) MIX[y] = Math.max(MIX[y], k * (full ? 0.85 : 0.4)); }
+    if (S.phase === 'active' || S.phase === 'grace') {
+      const lvl = n + (D().grainX ? 1 : 0);
+      if (lvl >= 2 && Math.random() < 0.015 * lvl) { const y0 = (Math.random() * H) | 0, hh = 2 + ((Math.random() * 6) | 0); for (let y = y0; y < Math.min(H, y0 + hh); y++) MIX[y] = Math.max(MIX[y], full ? 0.38 : 0.16); }
+      if (full && S.corr > 40 && Math.random() < 0.01 + S.corr * 0.0004) { const y0 = (Math.random() * H) | 0, hh = 3 + ((Math.random() * 10) | 0), sh = (Math.random() < 0.5 ? -1 : 1) * (2 + ((Math.random() * 5) | 0)); for (let y = y0; y < Math.min(H, y0 + hh); y++) TEAR[y] = sh; }
+    }
+  }
+  const grain = 7 + n * 2 + D().grainX + S.corr * 0.06 + (S.phase === 'menu' ? 3 : 0);
+  gradeInto(src, outImg.data, { mode: S.vision, grain, morning: S.morning, mix: MIX, tear: TEAR, staticBright });
+  cx.putImageData(outImg, 0, 0);
+  C = cx;
+  if (S.checking) { // scanning sweep
+    const p = 1 - S.checking.t / 1.8, y = Math.round(p * H), col = S.vision === 2 ? '255,190,90' : '90,255,240';
+    for (let k = 1; k < 14; k++) { C.fillStyle = `rgba(${col},${0.12 * (1 - k / 14)})`; C.fillRect(0, y - k, W, 1); }
+    C.fillStyle = `rgba(${col},0.85)`; C.fillRect(0, y, W, 1);
+  }
+  if (S.phase !== 'lost') hud();
+  else { const s = 'NO SIGNAL'; R(W / 2 - tw(s, 2) / 2 - 4, H / 2 - 9, tw(s, 2) + 8, 18, 'rgba(0,0,0,0.7)'); txt(s, W / 2 - tw(s, 2) / 2, H / 2 - 5, '#ffffff', 2); }
+}
+function sTxt(s, x, y, c) { txt(s, x + 1, y + 1, 'rgba(0,0,0,0.75)'); txt(s, x, y, c); }
+function hud() {
+  const rm = ROOMS[S.cam], col = S.vision === 2 ? '#ffd9a0' : S.vision === 1 ? '#d8ffe0' : '#eef4ee';
+  sTxt(`${rm.code} - ${rm.name}`, 5, 5, col);
+  if (Math.floor(S.rt * 1.4) % 2 === 0) { ell(W - 33, 7, 2, 2, '#ff2a2a'); }
+  sTxt('REC', W - 28, 5, col);
+  const cs = clockStr(true); sTxt(cs, W - 5 - tw(cs), 13, col);
+  const br = (1.6 + Math.sin(S.rt * 1.3) * 0.25 + (S.frame % 7) * 0.013).toFixed(2);
+  sTxt(`FRM ${String(S.frame % 1000000).padStart(6, '0')}  ${br}MBPS`, 5, H - 10, col);
+  const md = ['CLR', 'IR', 'AMB'][S.vision], dt = `${md}  21/12/2026`;
+  sTxt(dt, W - 5 - tw(dt), H - 10, col);
+}
+
+// =====================================================================
+// 6. Post-Shift Before/After Thumbnail Generator & Archive Gallery
+// =====================================================================
+const sc = document.createElement('canvas'); sc.width = W; sc.height = H; const sctx = sc.getContext('2d', { willReadFrequently: true }); sctx.imageSmoothingEnabled = false;
+const STILL = { t: 0, still: true, clockH: 3.5, safe: true };
+function renderStill(cam, list) {
+  renderRoom(sctx, cam, list, STILL);
+  const src = sctx.getImageData(0, 0, W, H), out = new ImageData(W, H);
+  gradeInto(src.data, out.data, { mode: 0, grain: 0 }); return out;
+}
+function diffBox(a, b) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 18) {
+      const p = i >> 2, x = p % W, y = (p / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return { n, x0, y0, x1, y1 };
+}
+function thumbPair(def) {
+  const base = renderStill(def.cam, []), anom = renderStill(def.cam, [def.id]), bx = diffBox(base, anom);
+  const mk = img => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(img, 0, 0); return c; };
+  const cn = mk(base), ca = mk(anom);
+  if (bx.n) { const g = ca.getContext('2d'); g.strokeStyle = '#ff3b30'; g.lineWidth = 2; g.strokeRect(Math.max(1, bx.x0 - 3), Math.max(1, bx.y0 - 3), Math.min(W - 2, bx.x1 - bx.x0 + 7), Math.min(H - 2, bx.y1 - bx.y0 + 7)); }
+  return { cn, ca, bx };
+}
+function showEnd() {
+  S.endShown = true;
+  const won = S.won, missed = S.active.map(a => a.def), total = S.fixed + S.falseR;
+  const acc = total ? Math.round(100 * S.fixed / total) : (won ? 100 : 0);
+  $('endTitle').textContent = won ? 'SHIFT SELESAI — SELAMAT PAGI' : 'SINYAL TERPUTUS — SHIFT GAGAL';
+  $('endTitle').className = 'endT ' + (won ? 'win' : 'lose');
+  $('endSub').textContent = won ? `Matahari naik. Kamu bertahan sampai 06:00 di tingkat ${D().name}.` : `Rekaman diarsipkan pukul ${clockStr()} · Tingkat ${D().name}. Terlalu banyak kejanggalan menumpuk.`;
+  const st = [['Anomali Diperbaiki', S.fixed], ['Laporan Palsu', S.falseR], ['Anomali Terlewat', missed.length], ['Akurasi', acc + '%'], ['Best Streak', S.best]];
+  $('endStats').innerHTML = ''; st.forEach(([k, v]) => { const d = document.createElement('div'); d.innerHTML = `<span></span><b></b>`; d.children[0].textContent = k; d.children[1].textContent = v; $('endStats').appendChild(d); });
+  $('missH').textContent = missed.length ? `ANOMALI TERLEWAT (${missed.length}) · kotak merah = yang berubah` : 'TIDAK ADA ANOMALI TERLEWAT · rekaman bersih';
+  const box = $('missCards'); box.innerHTML = '';
+  missed.forEach(def => {
+    const { cn, ca } = thumbPair(def), el = document.createElement('div'); el.className = 'dc';
+    el.innerHTML = `<div class="t"></div><div class="pair"><figure></figure><figure></figure></div>`;
+    el.querySelector('.t').textContent = `${ROOMS[def.cam].code} · ${CAT_LABEL[def.cat]} — ${def.name}`;
+    const f = el.querySelectorAll('figure');
+    f[0].appendChild(cn); f[0].insertAdjacentHTML('beforeend', '<figcaption>NORMAL</figcaption>');
+    f[1].appendChild(ca); f[1].insertAdjacentHTML('beforeend', '<figcaption>ANOMALI</figcaption>');
+    box.appendChild(el);
+  });
+  show('endModal', true);
+}
+let galCam = -1;
+function openArchive() {
+  if (S.phase === 'active' || S.phase === 'grace') S.paused = true;
+  const st = $('archStats'); st.innerHTML = '';
+  const fast = SAVE.fast == null ? '—' : SAVE.fast.toFixed(1) + ' dtk';
+  [['Ditemukan', `${SAVE.found.length} / ${ANOMALIES.length}`], ['Shift Selesai', `${SAVE.cleared} / ${SAVE.shifts}`], ['Tingkat Tertinggi', SAVE.highest >= 0 ? DIFF[SAVE.highest].name : '—'], ['Total Diperbaiki', SAVE.totalFixed], ['Rekor Tercepat', fast]]
+    .forEach(([k, v]) => { const s = document.createElement('span'); s.textContent = k; const b = document.createElement('b'); b.textContent = v; s.appendChild(b); st.appendChild(s); });
+  const tabs = $('gTabs'); tabs.innerHTML = '';
+  [{ i: -1, l: 'SEMUA' }].concat(ROOMS.map((r, i) => ({ i, l: r.code }))).forEach(t => {
+    const b = document.createElement('button'); b.className = 'btn sm' + (galCam === t.i ? ' on' : ''); b.textContent = t.l;
+    b.addEventListener('click', () => { galCam = t.i; openArchive(); }); tabs.appendChild(b);
+  });
+  const g = $('gGrid'); g.innerHTML = '';
+  ANOMALIES.filter(d => galCam < 0 || d.cam === galCam).forEach(def => {
+    const found = SAVE.found.includes(def.id), el = document.createElement('div'); el.className = 'gc' + (found ? '' : ' lock');
+    const c = document.createElement('canvas'); c.width = W; c.height = H; el.appendChild(c);
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = found ? def.name : '??? — belum ditemukan'; el.appendChild(n);
+    const m = document.createElement('div'); m.className = 'm'; m.textContent = `${ROOMS[def.cam].code} · ${CAT_LABEL[def.cat]}`; el.appendChild(m);
+    const g2 = c.getContext('2d');
+    if (found) {
+      const pair = thumbPair(def); let showA = true;
+      const tg = document.createElement('div'); tg.className = 'tg';
+      const bN = document.createElement('button'), bA = document.createElement('button'); bN.textContent = 'Normal'; bA.textContent = 'Anomali';
+      const paint = () => { g2.drawImage(showA ? pair.ca : pair.cn, 0, 0); bN.className = 'btn' + (showA ? '' : ' on'); bA.className = 'btn' + (showA ? ' on' : ''); };
+      bN.addEventListener('click', () => { showA = false; paint(); }); bA.addEventListener('click', () => { showA = true; paint(); });
+      c.addEventListener('click', () => { showA = !showA; paint(); });
+      tg.append(bN, bA); el.appendChild(tg); paint();
+    } else {
+      g2.putImageData(renderStill(def.cam, []), 0, 0); g2.fillStyle = 'rgba(0,0,0,0.72)'; g2.fillRect(0, 0, W, H);
+      C = g2; txt('TERKUNCI', W / 2 - tw('TERKUNCI', 3) / 2, H / 2 - 8, '#8a948f', 3);
+    }
+    g.appendChild(el);
+  });
+  show('archModal', true);
+}
+function closeArchive() { show('archModal', false); S.paused = false; }
+
+// =====================================================================
+// 7. Security Desk UI & Input Controller
+// =====================================================================
+const $ = id => document.getElementById(id);
+const show = (id, v) => $(id).classList.toggle('show', v);
+const modalOpen = () => ['menu', 'endModal', 'archModal'].some(id => $(id).classList.contains('show'));
+function logLine(s, cls) {
+  const l = $('log'), d = document.createElement('div'); d.textContent = `${clockStr()} ${s}`; if (cls) d.className = cls;
+  l.insertBefore(d, l.firstChild); while (l.children.length > 9) l.removeChild(l.lastChild);
+}
+function toast(s, cls) { const t = $('toast'); t.textContent = s; t.className = cls; t.style.display = 'block'; S.toastT = 1.6; }
+function hideToast() { $('toast').style.display = 'none'; S.toastT = 0; }
+function buildUI() {
+  ROOMS.forEach((r, i) => {
+    const b = document.createElement('button'); b.className = 'btn cam'; b.innerHTML = `<span></span><small></small>`;
+    b.children[0].textContent = `${r.code} · ${r.short}`; b.children[1].textContent = `[${i + 1}]`;
+    b.addEventListener('click', () => { switchCam(i); b.blur(); }); $('camBtns').appendChild(b);
+    const o = document.createElement('option'); o.value = i; o.textContent = `${r.code} — ${r.short}`; $('repCam').appendChild(o);
+  });
+  CATS.forEach(c => {
+    const b = document.createElement('button'); b.className = 'btn cat'; b.textContent = c.label; b.dataset.cat = c.id;
+    b.addEventListener('click', () => { S.selCat = S.selCat === c.id ? null : c.id; SFX.clack(); refreshUI(); b.blur(); }); $('catBtns').appendChild(b);
+  });
+  DIFF.forEach((d, i) => {
+    const b = document.createElement('button'); b.className = 'btn diff'; b.innerHTML = '<b></b><span></span>';
+    b.children[0].textContent = d.name; b.children[1].textContent = d.desc;
+    b.addEventListener('click', () => { S.diff = i; refreshUI(); }); $('diffBtns').appendChild(b);
+  });
+  for (let i = 0; i < 20; i++) $('corrBar').appendChild(document.createElement('i'));
+  $('repCam').addEventListener('change', e => { S.selCam = +e.target.value; });
+  $('bSend').addEventListener('click', e => { submitReport(); e.currentTarget.blur(); });
+  $('bSkip').addEventListener('click', e => { beginActive(); e.currentTarget.blur(); });
+  $('bStart').addEventListener('click', startShift);
+  $('bAgain').addEventListener('click', startShift);
+  $('bMenu').addEventListener('click', toMenu);
+  $('bVision').addEventListener('click', e => { cycleVision(); e.currentTarget.blur(); });
+  $('bFlicker').addEventListener('click', e => { S.safe = !S.safe; refreshUI(); e.currentTarget.blur(); });
+  $('bSfx').addEventListener('click', e => { AU.sfxOn = !AU.sfxOn; if (AU.sfx) AU.sfx.gain.value = AU.sfxOn ? 1 : 0; refreshUI(); e.currentTarget.blur(); });
+  $('bAmb').addEventListener('click', e => { AU.ambOn = !AU.ambOn; if (AU.amb) AU.amb.gain.value = AU.ambOn ? 1 : 0; refreshUI(); e.currentTarget.blur(); });
+  ['bArch', 'bArch2', 'bArch3'].forEach(id => $(id).addEventListener('click', e => { openArchive(); e.currentTarget.blur(); }));
+  $('bArchClose').addEventListener('click', closeArchive);
+  window.addEventListener('resize', fit);
+}
+function toMenu() {
+  auStopBeds(true); S.phase = 'menu'; S.active = []; S.checking = null; S.corr = 0; S.morning = 0;
+  show('endModal', false); show('menu', true); refreshUI();
+}
+function cycleVision() { S.vision = (S.vision + 1) % 3; SFX.clack(); refreshUI(); }
+let lastSeg = -1;
+function refreshUI() {
+  document.querySelectorAll('.cam').forEach((b, i) => b.classList.toggle('act', i === S.cam));
+  document.querySelectorAll('.cat').forEach(b => b.classList.toggle('sel', b.dataset.cat === S.selCat));
+  document.querySelectorAll('.diff').forEach((b, i) => b.classList.toggle('sel', i === S.diff));
+  $('repCam').value = S.selCam;
+  $('tDiff').textContent = D().name;
+  $('bVision').textContent = 'VISI: ' + ['COLOR', 'IR', 'AMBER'][S.vision];
+  $('bFlicker').textContent = 'FLICKER: ' + (S.safe ? 'SAFE' : 'FULL');
+  $('bSfx').className = 'btn sm ' + (AU.sfxOn && !AU.muted ? 'on' : 'off');
+  $('bAmb').className = 'btn sm ' + (AU.ambOn && !AU.muted ? 'on' : 'off');
+  $('sScore').textContent = S.score; $('sCombo').textContent = 'x' + S.combo; $('sFixed').textContent = S.fixed;
+  $('graceOv').style.display = S.phase === 'grace' ? 'flex' : 'none';
+  const fast = SAVE.fast == null ? '—' : SAVE.fast.toFixed(1) + ' dtk';
+  $('menuStats').innerHTML = '';
+  [['Shift Selesai', SAVE.cleared], ['Tingkat Tertinggi', SAVE.highest >= 0 ? DIFF[SAVE.highest].name : '—'], ['Total Diperbaiki', SAVE.totalFixed], ['Rekor Tercepat', fast], ['Arsip', `${SAVE.found.length}/${ANOMALIES.length}`]]
+    .forEach(([k, v]) => { const s = document.createElement('span'); s.textContent = k; const b = document.createElement('b'); b.textContent = v; s.appendChild(b); $('menuStats').appendChild(s); });
+  lastSeg = -1;
+}
+function liveUI() { // cheap per-frame DOM updates
+  $('tClock').textContent = clockStr();
+  if (S.phase === 'grace') $('graceT').textContent = '00:' + String(Math.max(0, Math.ceil(S.grace))).padStart(2, '0');
+  const seg = Math.round(S.corr / 5);
+  if (seg !== lastSeg) { lastSeg = seg; $('corrBar').querySelectorAll('i').forEach((e, i) => { e.className = i < seg ? ('on' + (i >= 15 ? ' d' : i >= 10 ? ' w' : '')) : ''; }); }
+  $('corrPct').textContent = Math.floor(S.corr) + '%';
+  const lvl = S.phase === 'active' ? Math.min(1, S.active.length / 4) : 0;
+  const led = $('led'); led.style.opacity = (0.18 + lvl * 0.8 * (0.75 + Math.random() * 0.25)).toFixed(2);
+  led.style.transform = lvl ? `translate(${((Math.random() - 0.5) * lvl * 2.4).toFixed(1)}px,${((Math.random() - 0.5) * lvl * 2.4).toFixed(1)}px)` : '';
+  $('needle').style.transform = `rotate(${(-50 + lvl * 70 + (Math.random() - 0.5) * (4 + lvl * 22)).toFixed(1)}deg)`;
+  const sb = $('bSend');
+  if (S.checking) { sb.disabled = true; sb.textContent = 'MEMERIKSA...'; }
+  else if (S.cooldown > 0) { sb.disabled = true; sb.textContent = `JEDA ${S.cooldown.toFixed(1)} dtk`; }
+  else { sb.disabled = S.phase !== 'active'; sb.textContent = '[ KIRIM LAPORAN ]'; }
+  const so = $('scanOv');
+  if (S.checking) { so.style.display = 'block'; $('scanTxt').textContent = `MEMERIKSA FEED... ${ROOMS[S.checking.cam].code}`; $('scanBar').style.width = (100 * (1 - S.checking.t / 1.8)).toFixed(1) + '%'; }
+  else so.style.display = 'none';
+}
+function fit() {
+  const wr = $('monWrap').getBoundingClientRect(), pad = 24;
+  const s = Math.max(1, Math.min((wr.width - pad) / W, (wr.height - pad) / H));
+  $('monitor').style.width = Math.floor(W * s) + 'px'; $('monitor').style.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('archModal').classList.contains('show')) closeArchive(); return; }
+  if (modalOpen()) { if (e.key === 'Enter' && $('menu').classList.contains('show')) { e.preventDefault(); startShift(); } return; }
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '5') switchCam(+k - 1);
+  else if (k === 'q' || e.key === 'ArrowLeft') switchCam(S.cam - 1);
+  else if (k === 'e' || e.key === 'ArrowRight') switchCam(S.cam + 1);
+  else if (k === ' ') { e.preventDefault(); beginActive(); }
+  else if (k === 't') cycleVision();
+  else if (k === 'm') { auSetMute(!AU.muted); refreshUI(); }
+  else if (e.key === 'Enter') { e.preventDefault(); submitReport(); }
+});
+document.addEventListener('pointerdown', () => { if (AU.ctx && AU.ctx.state === 'suspended' && !AU.muted) AU.ctx.resume().catch(() => {}); });
+
+// Self-check (run SM.selfTest() in the console, or open with ?selftest).
+function selfTest() {
+  const errs = [], cams = [0, 0, 0, 0, 0], cats = {};
+  const seen = new Set(); ANOMALIES.forEach(d => { if (seen.has(d.id)) errs.push('dup id ' + d.id); seen.add(d.id); if (!d.slot.startsWith(`cam${d.cam + 1}_`)) errs.push('slot/cam mismatch ' + d.id); cams[d.cam]++; cats[d.cat] = (cats[d.cat] || 0) + 1; });
+  const results = ANOMALIES.map(d => {
+    const base = renderStill(d.cam, []), an = renderStill(d.cam, [d.id]), again = renderStill(d.cam, []);
+    const bx = diffBox(base, an), rev = diffBox(base, again).n;
+    if (bx.n < 10) errs.push(`${d.id}: only ${bx.n}px changed`); if (rev) errs.push(`${d.id}: baseline not reproducible`);
+    return { id: d.id, px: bx.n };
+  });
+  // scheduler slot exclusion under stress
+  const keep = JSON.stringify({ a: S.active.length }); const saved = { phase: S.phase, diff: S.diff, shiftT: S.shiftT, active: S.active, recent: S.recent, seen: S.seenShift, cam: S.cam, hic: S.hiccup };
+  S.diff = 2; S.shiftT = DIFF[2].dur * 0.9; S.active = []; S.recent = {}; S.seenShift = new Set(); S.cam = -1;
+  for (let i = 0; i < 400; i++) { trySpawn(); const sl = S.active.map(a => a.def.slot); if (new Set(sl).size !== sl.length) { errs.push('slot clash'); break; } if (S.active.length > 6 || Math.random() < 0.3) S.active.splice((Math.random() * S.active.length) | 0, 1); }
+  Object.assign(S, { phase: saved.phase, diff: saved.diff, shiftT: saved.shiftT, active: saved.active, recent: saved.recent, seenShift: saved.seen, cam: saved.cam, hiccup: saved.hic }); void keep;
+  return { ok: errs.length === 0, errs, total: ANOMALIES.length, perCam: cams, perCat: cats, minPx: Math.min(...results.map(r => r.px)), results };
+}
+window.SM = { S, ANOMALIES, DIFF, renderRoom, renderStill, selfTest, startShift, beginActive, trySpawn, submitReport, switchCam, showEnd, endShift };
+
+// Main loop
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  try { update(dt); draw(); liveUI(); } catch (err) { console.error(err); }
+  requestAnimationFrame(loop);
+}
+buildUI(); refreshUI(); fit(); requestAnimationFrame(loop);
+if (location.search.includes('selftest')) console.log('SELFTEST', JSON.stringify(selfTest()));
+</script>
+</body>
+</html>
